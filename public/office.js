@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { FLOOR, ROOMS, DESKS, TERRACE } from './layout.js'
+import { FLOOR, ROOMS, DESKS, TERRACE, ENTRANCE } from './layout.js'
 import { buildBuilding } from './building.js'
 import { AGENTS, ROLES, saveAgent } from './agents.js'
 import { initRoles } from './roles.js'
@@ -17,8 +17,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 const scene = new THREE.Scene()
 
 const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 400)
-const HOME_TARGET = new THREE.Vector3(FLOOR.w / 2 - 2, 0, FLOOR.d / 2 + 1)
-const HOME_DIST0 = 108
+const HOME_TARGET = new THREE.Vector3(FLOOR.w / 2 - 4, 0, FLOOR.d / 2)
+const HOME_DIST0 = 135
 let HOME_DIST = HOME_DIST0
 const HOME_DIR = new THREE.Vector3(10, 50, 50).normalize()
 camera.position.copy(HOME_TARGET).addScaledVector(HOME_DIR, HOME_DIST)
@@ -32,8 +32,8 @@ controls.maxDistance = 190
 controls.update()
 
 // ---------- Dış ortam, ışık, gün/gece (env.js) ----------
-const env = createEnv({ scene, renderer, camera, FLOOR, TERRACE })
-env.setInteriorLights([[4.5, 4.5], [15.5, 4.5], [39, 4.5], [7, 26], [25, 24], [45, 24], [58, 22], [52, 31], [55, 4.5]])
+const env = createEnv({ scene, renderer, camera, FLOOR, TERRACE, ENTRANCE })
+env.setInteriorLights([[7, 7], [24, 8], [41, 8], [31, 22], [11, 37], [37, 34], [24, 52], [24, 72], [11, 52]]) // önem sırasıyla: önce bölüm odaları
 
 // ---------- Bina (layout.js verisinden) ----------
 const { chairs, roomById } = buildBuilding({ scene })

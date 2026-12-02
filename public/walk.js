@@ -2,14 +2,14 @@
 // Dokunmatik: sol yarıda sanal joystick, sağ yarıda sürükleyerek bak. Çarpışma: collision.js (duvarlar, mobilya, masalar).
 import * as THREE from 'three'
 import { obstacleRects, moveCircle } from './collision.js'
-import { FLOOR } from './layout.js'
+import { FLOOR, ENTRANCE } from './layout.js'
 
 const EYE = 1.65, RADIUS = 0.3, WALK = 3.0, RUN = 5.6
 const BOUNDS = { x0: -60, x1: FLOOR.w + 60, z0: -45, z1: FLOOR.d + 45 }
 
 export function createWalk({ camera, canvas, controls, robots, pickables, onTalk, onChange, nameOf }) {
   const rects = obstacleRects()
-  const pos = new THREE.Vector3(7, EYE, FLOOR.d + 6)
+  const pos = new THREE.Vector3(ENTRANCE.x, EYE, FLOOR.d + 6)
   let yaw = 0, pitch = 0, active = false
   const keys = new Set()
   const saved = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: 32, near: 0.5, target: new THREE.Vector3() }
@@ -25,7 +25,7 @@ export function createWalk({ camera, canvas, controls, robots, pickables, onTalk
     camera.rotation.set(pitch, yaw, 0)
     camera.updateMatrixWorld()
   }
-  function enter(x = 7, z = FLOOR.d + 6, yw = 0) {
+  function enter(x = ENTRANCE.x, z = FLOOR.d + 6, yw = 0) {
     if (active) return
     active = true
     saved.pos.copy(camera.position); saved.quat.copy(camera.quaternion); saved.fov = camera.fov; saved.near = camera.near; saved.target.copy(controls.target)

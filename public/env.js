@@ -78,7 +78,7 @@ const signTex = text => canvasTex(512, 128, (c, w, h) => {
   c.strokeStyle = '#d9a441'; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, h - 16)
 })
 
-export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = pickQuality() }) {
+export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, ENTRANCE, quality = pickQuality() }) {
   const Q = QUALITY[quality]
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, Q.pr))
   renderer.shadowMap.enabled = true
@@ -90,7 +90,7 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
   const sun = new THREE.DirectionalLight(0xfff4e0, 2.1)
   sun.castShadow = true
   sun.shadow.mapSize.set(Q.shadow, Q.shadow)
-  Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 34, bottom: -34, near: 1, far: 160 })
+  Object.assign(sun.shadow.camera, { left: -56, right: 56, top: 52, bottom: -52, near: 1, far: 200 })
   sun.shadow.bias = -0.0004
   sun.shadow.normalBias = 0.03
   scene.add(hemi, sun, sun.target)
@@ -198,7 +198,7 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
     }
   }
   { // giriş saçağı + tabela (resepsiyonun güney cephesi)
-    const x0 = 7 // giriş: resepsiyon güney kapısı
+    const x0 = ENTRANCE?.x ?? 7 // giriş: resepsiyon güney kapısı
     const roof = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.18, 3.0), new THREE.MeshStandardMaterial({ color: 0x424a5c, roughness: 0.6 })); roof.position.set(x0, 2.7, south + 1.6); roof.castShadow = true
     scene.add(roof)
     for (const dx of [-2.9, 2.9]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.7, 8), poleMat); post.position.set(x0 + dx, 1.35, south + 2.9); scene.add(post) }

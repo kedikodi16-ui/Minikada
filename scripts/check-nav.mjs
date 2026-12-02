@@ -1,18 +1,15 @@
-// Yürüme grafiğini kat planına karşı denetler: kenarlar duvar ve mobilya ayak izinden geçmemeli, her koltuktan her noktaya rota olmalı.
-// Kullanım: node scripts/check-nav.mjs   (hata varsa çıkış kodu 1)
-import { nodes, edges, route, SPOTS } from '../public/nav.js'
-import { DESKS } from '../public/layout.js'
-import { obstacleRects } from '../public/collision.js'
+// Yürüme sistemini kat planına karşı denetler (ızgara A* — public/nav.js):
+// duruş noktaları engelde mi, her koltuktan her noktaya (ve geri) rota var mı, rota duvar/mobilyadan geçiyor mu,
+// her odaya erişilebiliyor mu. Kullanım: node scripts/check-nav.mjs   (hata varsa çıkış kodu 1)
+import { nodes, route, SPOTS, navRects, isFree, freePoint } from '../public/nav.js'
+import { ROOMS, DESKS, WALLS, FLOOR } from '../public/layout.js'
 import { AGENTS } from '../public/agents-data.js'
 
-const R = 0.4 // robot yarıçapı
 let bad = 0
 const fail = msg => { bad++; console.log('✗', msg) }
+const rects = navRects()
+const PAD = 0.2
 
-// ---- engeller (collision.js ile ortak): [minx, minz, maxx, maxz, ad] ----
-const rects = obstacleRects({ stools: false }) // tabure: oturma hedefi
-
-// düz çizgi ile dikdörtgen (r kadar şişirilmiş) kesişimi
 function hits(a, b, rc, pad) {
   const [x0, z0, x1, z1] = [rc[0] - pad, rc[1] - pad, rc[2] + pad, rc[3] + pad]
   let t0 = 0, t1 = 1
@@ -22,31 +19,51 @@ function hits(a, b, rc, pad) {
   }
   return t0 <= t1
 }
-const inside = (p, rc, pad) => p[0] > rc[0] - pad && p[0] < rc[2] + pad && p[1] > rc[1] - pad && p[1] < rc[3] + pad
+const segBad = (A, B) => rects.find(rc => hits(A, B, rc, rc[4].startsWith('duvar') ? 0.05 : PAD))
 
-// 1) kenarlar
-// kapı düğümleri duvarın tam üstündedir: duvar denetimini kapı çevresinde gevşet
-for (const [a, b] of edges()) {
-  const A = nodes.get(a), B = nodes.get(b)
-  for (const rc of rects) {
-    const isWall = rc[4].startsWith('duvar')
-    const pad = isWall ? 0.05 : R - 0.1 // mobilyaya robot yarıçapı kadar yaklaşmasın (küçük sapma payı)
-    if (hits(A, B, rc, pad)) fail(`kenar ${a} → ${b} ${rc[4]} ile çakışıyor`)
+const spots = [...SPOTS.lunch, ...SPOTS.coffee, ...SPOTS.smoke, ...SPOTS.game, ...SPOTS.wc.flatMap(w => [...w.toilets, ...w.sinks])]
+// 1) duruş noktaları engelsiz (oturulan taburelerde ızgara tabureyi zaten engel saymaz)
+for (const s of spots) { const P = nodes.get(s.node); if (!P) fail(`nokta ${s.id}: düğüm yok`); else if (!isFree(P[0], P[1])) fail(`duruş ${s.id} (${P}) engelin içinde/çok yakın`) }
+// 2) koltuklar: tek, masanın kuzeyinde, serbest
+const seats = AGENTS.map(a => `seat:${a.id}`)
+const seen = new Set()
+for (const a of AGENTS) {
+  const s = `seat:${a.id}`, p = nodes.get(s)
+  if (!p) { fail(`koltuk düğümü yok: ${s}`); continue }
+  if (!DESKS[a.room]?.[a.desk]) fail(`masa yok: ${a.id}`)
+  if (seen.has(p.join(','))) fail(`aynı koltuk konumu: ${s}`); seen.add(p.join(','))
+  if (!isFree(p[0], p[1])) fail(`koltuk ${s} (${p}) engelin içinde`)
+}
+// 3) erişilebilirlik ve rota geçerliliği: her koltuktan her noktaya, her noktadan koltuğa
+let routes = 0, segs = 0
+for (const s of seats) {
+  if (!nodes.has(s)) continue
+  for (const sp of spots) {
+    for (const [a, b] of [[s, sp.node], [sp.node, s]]) {
+      const r = route(a, b); routes++
+      if (!r) { fail(`rota yok: ${a} → ${b}`); continue }
+      for (let i = 1; i < r.length; i++) {
+        segs++
+        const A = nodes.get(r[i - 1]), B = nodes.get(r[i])
+        const rc = segBad(A, B)
+        if (rc) fail(`rota ${a} → ${b}: ${r[i - 1]}→${r[i]} ${rc[4]} ile çakışıyor`)
+      }
+    }
   }
 }
-// 2) duruş noktaları engelin içinde mi
-const spots = [...SPOTS.lunch, ...SPOTS.coffee, ...SPOTS.smoke, ...SPOTS.game, ...SPOTS.wc.flatMap(w => [...w.toilets, ...w.sinks])]
-for (const s of spots) {
-  const P = nodes.get(s.node)
-  if (!P) { fail(`nokta ${s.id}: düğüm yok`); continue }
-  for (const rc of rects) if (inside(P, rc, s.sit ? 0.05 : R - 0.12)) fail(`duruş ${s.id} (${P}) ${rc[4]} içinde/çok yakın`)
+// 4) her oda erişilebilir mi (ilk koltuktan oda merkezine en yakın serbest noktaya)
+const from = seats[0]
+for (const r of ROOMS) {
+  const P = freePoint(r.x + r.w / 2, r.z + r.d / 2)
+  if (!P) { fail(`oda ${r.id}: serbest nokta yok`); continue }
+  nodes.set(`room:${r.id}`, P)
+  if (!route(from, `room:${r.id}`)) fail(`oda ${r.id} erişilemiyor`)
 }
-// 3) erişilebilirlik: her koltuktan her noktaya
-const seats = AGENTS.map(a => `seat:${a.id}`)
-for (const s of seats) { if (!nodes.has(s)) { fail(`koltuk düğümü yok: ${s}`); continue }
-  for (const sp of spots) if (!route(s, sp.node)) fail(`rota yok: ${s} → ${sp.id}`) }
-// 4) koltuklar birbirinden ayrık ve masanın kuzeyinde
-const seen = new Set()
-for (const s of seats) { const p = nodes.get(s); const k = p.join(','); if (seen.has(k)) fail(`aynı koltuk konumu: ${s}`); seen.add(k) }
-console.log(bad ? `\n${bad} sorun` : `✓ temiz: ${edges().length} kenar, ${nodes.size} düğüm, ${spots.length} durak, ${seats.length} koltuk`)
+// 5) kapılar: her kapı açıklığında geçiş mümkün mü (kapı ortasında serbest hücre)
+for (const w of WALLS) for (const d of w.doors ?? []) {
+  const horiz = w.z1 === w.z2
+  const x = horiz ? d.at : w.x1, z = (horiz ? w.z1 : d.at) - (w.z1 === FLOOR.d && horiz ? 0.4 : 0) // giriş kapısı: bina içi tarafı
+  if (!isFree(x, z)) fail(`kapı (${x},${z}) ortası engelli (mobilya kapıyı kapatıyor ya da açıklık çok dar)`)
+}
+console.log(bad ? `\n${bad} sorun` : `✓ temiz: ${routes} rota, ${segs} parça, ${spots.length} durak, ${seats.length} koltuk, ${ROOMS.length} oda`)
 process.exit(bad ? 1 : 0)

@@ -1,6 +1,6 @@
 // Bina: zemin, duvarlar, kapılar, mobilya ve teras — hepsi layout.js verisinden çizilir.
 import * as THREE from 'three'
-import { ROOMS, CORRIDOR, WALLS, DESKS, FURN, FOOT, TERRACE, FLOOR } from './layout.js'
+import { ROOMS, CORRIDORS, WALLS, DESKS, FURN, FOOT, TERRACE, FLOOR } from './layout.js'
 import { AGENTS } from './agents.js'
 import * as M from './models.js'
 
@@ -18,15 +18,15 @@ export function buildBuilding({ scene }) {
   const slab = M.box(FLOOR.w + 1.4, 0.6, FLOOR.d + 1.4, 0xc9d3e3, { x: FLOOR.w / 2, z: FLOOR.d / 2, y: -0.62, r: 0.2 })
   add(slab)
   function floorPlate(r, kind, color) {
-    add(M.box(r.w, 0.1, r.d, 0xe9edf5, { x: r.x + r.w / 2, z: r.z + r.d / 2, y: -0.1, r: 0.02, shadow: false }))
+    add(M.box(r.w, 0.1, r.d, 0xe9edf5, { x: r.x + r.w / 2, z: r.z + r.d / 2, y: -0.15, r: 0.02, shadow: false })) // üst yüz y=-0.05: dokulu düzlemle z-çakışması olmasın
     const top = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), M.floorMaterial(kind, color, r.w, r.d))
     top.rotation.x = -Math.PI / 2
     top.position.set(r.x + r.w / 2, 0.002, r.z + r.d / 2)
     top.receiveShadow = true
     add(top)
   }
-  floorPlate(CORRIDOR, 'tiles', CORRIDOR.floor)
-  for (const r of ROOMS) if (!r.virtual) floorPlate(r, r.kind, r.floor)
+  for (const c of CORRIDORS) floorPlate(c, 'tiles', c.floor)
+  for (const r of ROOMS) floorPlate(r, r.kind, r.floor)
 
   // ---------- duvarlar ----------
   function wallSeg(w, s, e) {
@@ -73,12 +73,8 @@ export function buildBuilding({ scene }) {
     let from = a
     for (const [s, e] of doors) { if (s - from > 0.01) wallSeg(w, from, s); from = e }
     if (b - from > 0.01) wallSeg(w, from, b)
-    if (w.z1 === 38 && w.type === 'low') for (const d of w.doors ?? []) { // giriş: kapalı cam çift kapı
-      for (const s of [-1, 1]) { const gl = new THREE.Mesh(new THREE.BoxGeometry(d.w / 2 - 0.08, 2.1, 0.04), GLASS); gl.position.set(d.at + s * d.w / 4, 1.05, 38); add(gl) }
-      add(M.box(0.05, 2.1, 0.08, 0x555e70, { x: d.at, y: 0, z: 38 }))
-    }
-    for (const d of w.doors ?? []) {
-      const f = M.makeDoorFrame(horiz, d.w, w.type === 'outer' || w.type === 'low') // iç cam kapıların kanadı yok: açık geçit
+        for (const d of w.doors ?? []) {
+      const f = M.makeDoorFrame(horiz, d.w, w.type === 'outer' || (w.type === 'low' && w.z1 !== FLOOR.d)) // iç cam kapıların kanadı yok; girişte kanatsız geniş çerçeve
       f.position.set(horiz ? d.at : w.x1, 0, horiz ? w.z1 : d.at)
       add(f)
     }
@@ -87,15 +83,14 @@ export function buildBuilding({ scene }) {
   // ---------- etiketler ----------
   const roomById = Object.fromEntries(ROOMS.map(r => [r.id, r]))
   for (const r of ROOMS) {
-    if (r.id === 'wc1' || r.id === 'wc2' || r.id === 'office') continue
+    if (r.id === 'wc1' || r.id === 'wc2') { const l = M.makeRoomLabel('WC'); l.scale.setScalar(0.5); l.position.set(r.x + r.w / 2 + 0.3, 0.06, r.z + 2.6); add(l); continue }
+    const s = Math.min(1, (r.w - 1.8) / 5.2)
     const lab = M.makeRoomLabel(r.name)
-    if (r.virtual) {
-      lab.position.set(r.x + 3.0, 0.07, r.z + 0.7)
-      add(M.box(r.w - 0.2, 0.02, 0.18, r.accent, { x: r.x + r.w / 2, z: r.z + 0.1, y: 0.0, shadow: false, r: 0.005 })) // bölüm rengi şeridi
-    } else lab.position.set(r.x + 3.0, 0.06, r.d + r.z - 0.7)
+    lab.scale.setScalar(s)
+    lab.position.set(r.x + 0.7 + 2.56 * s, 0.06, r.z + r.d - (r.accent ? 1.3 : 1.2))
     add(lab)
+    if (r.accent) add(M.box(r.w - 0.3, 0.02, 0.2, r.accent, { x: r.x + r.w / 2, z: r.z + r.d - 0.25, y: 0.0, shadow: false, r: 0.005 })) // bölüm rengi şeridi
   }
-  for (const x0 of [22, 27]) { const l = M.makeRoomLabel('WC'); l.scale.setScalar(0.45); l.position.set(x0 + 1.2, 0.06, 8.2); add(l) }
 
   // ---------- masalar + sandalyeler (sandalyeler kalkınca geri çekilir) ----------
   const chairs = new Map()
@@ -121,8 +116,8 @@ export function buildBuilding({ scene }) {
       case 'ashtray': put(M.makeAshtray(), x, z, ry); break
       case 'lamp': put(M.makeLamp(), x, z, ry); break
       case 'bookcase': put(M.makeBookcase(f.w ?? 2, 1.9, Math.round(x * 7 + z)), x, z, ry); break
-      case 'sofa': put(M.makeSofa(f.w ?? 2.2, f.color ?? (z > 14 ? 0xc9788f : 0xe99a8a)), x, z, ry); break
-      case 'table': put(M.makeTable(f.w ?? 1.6, f.d ?? 1.0, z < 9 ? 0xf0dcc0 : 0xfff0c0), x, z, ry); break
+      case 'sofa': put(M.makeSofa(f.w ?? 2.2, f.color ?? [0xc9788f, 0xe99a8a, 0x7a9bc4][Math.round(x + z) % 3]), x, z, ry); break
+      case 'table': put(M.makeTable(f.w ?? 1.6, f.d ?? 1.0, x < 22 ? 0xf0dcc0 : 0xfff0c0), x, z, ry); break
       case 'coffeetable': { const g = M.makeTable(f.w ?? 1.2, f.d ?? 0.7, 0xd9c2a0); g.scale.y = 0.55; put(g, x, z, ry); break }
       case 'rack': put(M.makeRack(f.seed ?? 1), x, z, ry); break
       case 'counter': put(M.makeCounter(f.w ?? 3), x, z, ry); break
@@ -134,7 +129,7 @@ export function buildBuilding({ scene }) {
       case 'foos': put(M.makeFoosball(), x, z, ry); break
       case 'recdesk': put(M.makeRecDesk(), x, z, ry); break
       case 'bar': put(M.makeBar(f.w ?? 5), x, z, ry); break
-      case 'stool': put(M.makeStool(z > 14 ? 0x3a2418 : 0xf0b44a), x, z, ry); break
+      case 'stool': put(M.makeStool(x > 40 ? 0x3a2418 : 0xf0b44a), x, z, ry); break
       case 'cooler': put(M.makeWaterCooler(), x, z, ry); break
       case 'printer': put(M.makePrinter(), x, z, ry); break
       case 'toilet': put(M.makeToilet(), x, z, ry); break
@@ -150,7 +145,7 @@ export function buildBuilding({ scene }) {
     }
   }
   // toplantı masası üstü
-  for (const [x, z, ry] of [[13.7, 4.0, Math.PI], [15.9, 5.0, 0], [17.4, 4.0, Math.PI]]) lap(x, z, ry)
+  for (const [x, z, ry] of [[4.2, 22.0, Math.PI], [6.4, 23.0, 0], [7.9, 22.0, Math.PI], [5.0, 72.0, Math.PI], [8.0, 73.0, 0], [10.2, 72.0, Math.PI], [34.0, 48.6, Math.PI], [37.0, 49.6, 0]]) lap(x, z, ry)
 
   // ---------- teras (batı): sigara alanı ----------
   {

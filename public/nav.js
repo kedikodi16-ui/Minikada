@@ -1,147 +1,174 @@
-// Gezinme grafiği: robotlar yalnızca bu düğümler arasındaki düz çizgilerde yürür.
-// Düğüm/kenar konumları layout.js ile uyumludur; `node scripts/check-nav.mjs` duvar ve mobilyayla çakışmayı denetler.
-import { DESKS, COL_X, ROW_Z, LANE_Z } from './layout.js'
+// Gezinme: robotlar kat planından (layout.js + collision.js) otomatik üretilen ızgarada A* ile yürür.
+// Elle düğüm/kenar yazılmaz: duvar, kapı ve mobilya engelleri robot yarıçapı kadar şişirilir, yol bu engellerden geçmez.
+// `route(a, b)` düğüm kimliği listesi döndürür (kimlikler `nodes` haritasında konuma çözülür); yol üstü düğümler `w:x,z` olarak eklenir.
+import { FLOOR, DESKS, TERRACE } from './layout.js'
 import { AGENTS } from './agents.js'
+import { obstacleRects } from './collision.js'
 
 export const nodes = new Map() // id -> [x, z]
-const adj = new Map()
-const N = (id, x, z) => { nodes.set(id, [x, z]); if (!adj.has(id)) adj.set(id, []); return id }
-const E = (a, b) => {
-  const [ax, az] = nodes.get(a), [bx, bz] = nodes.get(b)
-  const d = Math.hypot(ax - bx, az - bz)
-  adj.get(a).push([b, d]); adj.get(b).push([a, d])
-}
-const chain = ids => { for (let i = 1; i < ids.length; i++) E(ids[i - 1], ids[i]) }
 const PI = Math.PI
+const N = (id, x, z) => { nodes.set(id, [x, z]); return id }
 
-// ---- koridor şeridi ----
-const laneXs = [1, 4.5, 7, 15.5, 24.5, 25, 29.5, 39, 50.85, 55, 62]
-laneXs.forEach(x => N(`L${x}`, x, LANE_Z))
-chain(laneXs.map(x => `L${x}`))
-const door = (id, x, z, lane) => { N(id, x, z); E(id, `L${lane}`); return id }
+export const ROBOT_R = 0.32 // yürüyüş payı (gövde yarıçapı)
 
-// ---- Şef odası (kapı 4.5,9) ----
-door('door:exec', 4.5, 9, 4.5)
-N('h:exec', 4.5, 7.8); E('door:exec', 'h:exec')
-{
-  const a = AGENTS.find(a => a.room === 'exec'), [x, z] = DESKS.exec[a.desk]
-  N(`seat:${a.id}`, x, z - 1.0); N(`x1:${a.id}`, x + 1.7, z - 1.0); N(`x2:${a.id}`, x + 1.7, 7.2)
-  chain([`seat:${a.id}`, `x1:${a.id}`, `x2:${a.id}`, 'h:exec'])
+// ---- koltuklar: ajan masanın kuzeyinde (z - 1.0) oturur ----
+export function registerSeat(a) {
+  const d = DESKS[a.room]?.[a.desk]
+  if (d) N(`seat:${a.id}`, d[0], d[1] - 1.0)
 }
+AGENTS.forEach(registerSeat)
 
-// ---- mutfak (kapı 39,9) ----
-door('door:kitchen', 39, 9, 39)
-N('k:hub', 39, 7.6); N('k:Kn', 39, 2.8); chain(['door:kitchen', 'k:hub', 'k:Kn'])
-N('k:s1a', 35.0, 6.8); N('k:stool1', 35.0, 5.0); chain(['k:hub', 'k:s1a', 'k:stool1'])
-N('k:s2a', 38.0, 6.8); N('k:stool2', 38.0, 5.0); chain(['k:hub', 'k:s2a', 'k:stool2'])
-N('k:A2', 36.0, 2.0); N('k:A1', 34.2, 2.0); chain(['k:Kn', 'k:A2', 'k:A1'])
-N('k:B1', 41.6, 2.0); N('k:B2', 43.6, 2.0); chain(['k:Kn', 'k:B1', 'k:B2'])
-
-// ---- tuvaletler (kapı güneyde, koridora açılır) ----
-const WCS = [{ i: 1, x0: 22 }, { i: 2, x0: 27 }]
-for (const { i, x0 } of WCS) {
-  const p = `wc${i}`
-  door(`${p}:door`, x0 + 2.5, 9, x0 + 2.5)
-  N(`${p}:hub`, x0 + 2.5, 7.6); N(`${p}:mid`, x0 + 2.5, 3.7); chain([`${p}:door`, `${p}:hub`, `${p}:mid`])
-  N(`${p}:t1`, x0 + 1.7, 2.6); N(`${p}:t2`, x0 + 1.7, 4.8); N(`${p}:s1`, x0 + 3.3, 2.6); N(`${p}:s2`, x0 + 3.3, 4.8)
-  for (const k of ['t1', 't2', 's1', 's2']) E(`${p}:mid`, `${p}:${k}`)
+// ---- duruş noktaları: face = bakış açısı (0 = güney/+z, π = kuzey, π/2 = doğu, -π/2 = batı) ----
+const S = (id, x, z, face, sit = false) => { N(id, x, z); return { id, node: id, face, ...(sit ? { sit: true } : {}) } }
+const T = TERRACE
+const wcRoom = (i, x0, w, z0) => ({
+  room: i,
+  toilets: [S(`wc${i}:t1`, x0 + 1.7, z0 + 5.0, -PI / 2), S(`wc${i}:t2`, x0 + 1.7, z0 + 7.4, -PI / 2)],
+  sinks: [S(`wc${i}:s1`, x0 + w - 1.75, z0 + 5.0, PI / 2), S(`wc${i}:s2`, x0 + w - 1.75, z0 + 7.4, PI / 2)],
+})
+const k = {
+  A1: S('k:A1', 29.4, 29.5, PI), A2: S('k:A2', 31.8, 29.5, PI), B1: S('k:B1', 36.2, 29.5, PI), B2: S('k:B2', 38.0, 29.5, PI),
+  st1: S('k:stool1', 31.4, 36.0, PI / 2, true), st2: S('k:stool2', 34.6, 36.0, -PI / 2, true),
+  st3: S('k:stool3', 37.9, 36.0, PI / 2, true), st4: S('k:stool4', 41.1, 36.0, -PI / 2, true),
+  bs1: S('bs1', 40.8, 32.3, PI, true), bs2: S('bs2', 42.5, 32.3, PI, true), bs3: S('bs3', 44.2, 32.3, PI, true),
 }
-
-// ---- resepsiyon (kapı 7,14) ----
-door('door:rec', 7, 14, 7)
-N('r:0', 7, 15.5); N('r:1', 7, 26); N('r:2', 13, 26); N('door:RL', 14, 26); N('l:W', 15.5, 26)
-chain(['door:rec', 'r:0', 'r:1', 'r:2', 'door:RL', 'l:W'])
-
-// ---- lounge (kapı 25,14) ----
-door('door:lounge', 25, 14, 25)
-N('l:0', 25, 15.2); N('l:1', 24.5, 19.0); N('l:2', 24.5, 26.0); chain(['door:lounge', 'l:0', 'l:1', 'l:2'])
-E('l:W', 'l:2')
-// bilardo 1 (20.5,22) ve 2 (28.5,22)
-N('p1N', 20.5, 20.2); N('p1E', 22.7, 22); N('p1S', 20.5, 23.8); N('p1W', 18.3, 22); N('p1w', 18.3, 19.6)
-E('l:1', 'p1N'); E('l:1', 'p1E'); E('l:2', 'p1S'); chain(['p1N', 'p1w', 'p1W'])
-N('p2N', 28.5, 20.2); N('p2W', 26.3, 22); N('p2S', 28.5, 23.8); N('p2E', 30.7, 22); N('p2e', 30.7, 19.6)
-E('l:1', 'p2N'); E('l:1', 'p2W'); E('l:2', 'p2S'); chain(['p2N', 'p2e', 'p2E'])
-// langırt (30.2,32.5)
-N('fW', 28.4, 32.5); N('fE', 32.0, 32.5); N('f0', 26.5, 30.5); N('f1', 32.0, 30.2)
-E('l:2', 'f0'); E('f0', 'fW'); chain(['f0', 'f1', 'fE'])
-// bar tabureleri (31.2/33/34.8, 17.8)
-N('b0', 28.6, 18.6); E('l:1', 'b0')
-for (const [k, x] of [['1', 31.2], ['2', 33.0], ['3', 34.8]]) { N(`ba${k}`, x, 19.3); N(`bs${k}`, x, 17.8); E(`ba${k}`, `bs${k}`) }
-chain(['b0', 'ba1', 'ba2', 'ba3'])
-// açık ofise geçit (36,26)
-N('l:E', 34.6, 26); N('door:LO', 36, 26); E('l:2', 'l:E'); E('l:E', 'door:LO')
-
-// ---- açık ofis: 3 sıra × 8 sütun ----
-const AISLE = ROW_Z.map(z => z - 2.6)
-const GAP = k => 38.45 + 3.1 * k // k=0: ilk masanın solu … k=i+1: i. masanın sağı
-for (let r = 0; r < 3; r++) for (let k = 0; k <= 7; k++) N(`g${r}:${k}`, GAP(k), AISLE[r])
-for (let r = 0; r < 3; r++) chain(Array.from({ length: 8 }, (_, k) => `g${r}:${k}`))
-const W = [15.4, 21.4, 26.0, 27.4].map((z, i) => N(`w${i}`, 37.5, z))
-chain(W)
-E('w0', 'g0:0'); E('w1', 'g1:0'); E('w3', 'g2:0')
-E('door:LO', 'w2')
-door('door:office', 50.85, 14, 50.85); E('door:office', 'g0:4')
-for (const [row, dept] of [[0, 'research'], [1, 'dev']].concat([[2, 'writing'], [2, 'review']])) {
-  AGENTS.filter(a => a.room === dept).forEach(a => {
-    const [x, z] = DESKS[dept][a.desk]
-    const i = COL_X.indexOf(x)
-    const k = i === 7 ? 7 : i + 1 // son masa: soldaki boşluk
-    N(`seat:${a.id}`, x, z - 1.0); N(`side:${a.id}`, GAP(k), z - 1.0)
-    chain([`seat:${a.id}`, `side:${a.id}`, `g${row}:${k}`])
-  })
-}
-
-// ---- batı terası (kapı 0,11.5) ----
-N('door:tr', 0, LANE_Z); E('door:tr', 'L1')
-N('tr:in', -1.8, LANE_Z); E('door:tr', 'tr:in')
-const TR = [['1', -4.7, 10.2], ['2', -2.5, 10.2], ['3', -4.7, 12.8], ['4', -2.5, 12.8]]
-for (const [k, x, z] of TR) { N(`tr:${k}`, x, z); E('tr:in', `tr:${k}`) }
-
-// ---- noktalar: face = bakış açısı (0 = güney/+z, π = kuzey, π/2 = doğu, -π/2 = batı) ----
 export const SPOTS = {
-  lunch: [
-    { id: 'k:stool1', node: 'k:stool1', face: PI / 2, sit: true },
-    { id: 'k:stool2', node: 'k:stool2', face: -PI / 2, sit: true },
-    { id: 'k:A1', node: 'k:A1', face: PI }, { id: 'k:A2', node: 'k:A2', face: PI },
-    { id: 'k:B1', node: 'k:B1', face: PI }, { id: 'k:B2', node: 'k:B2', face: PI },
-    { id: 'bs1', node: 'bs1', face: PI, sit: true }, { id: 'bs2', node: 'bs2', face: PI, sit: true }, { id: 'bs3', node: 'bs3', face: PI, sit: true },
-  ],
-  coffee: [{ id: 'k:B1', node: 'k:B1', face: PI }, { id: 'k:B2', node: 'k:B2', face: PI }, { id: 'k:A2', node: 'k:A2', face: PI }],
+  lunch: [k.st1, k.st2, k.st3, k.st4, k.A1, k.A2, k.B1, k.B2, k.bs1, k.bs2, k.bs3],
+  coffee: [k.B1, k.B2, k.A2],
   smoke: [
-    { id: 'tr:1', node: 'tr:1', face: PI / 2 }, { id: 'tr:2', node: 'tr:2', face: -PI / 4 },
-    { id: 'tr:3', node: 'tr:3', face: PI * 0.75 }, { id: 'tr:4', node: 'tr:4', face: -PI / 2 },
+    S('tr:1', T.x + 2.3, T.doorZ - 1.0, PI / 2), S('tr:2', T.x + 4.5, T.doorZ - 1.0, -PI / 4),
+    S('tr:3', T.x + 2.3, T.doorZ + 1.0, PI * 0.75), S('tr:4', T.x + 4.5, T.doorZ + 1.0, -PI / 2),
   ],
-  wc: WCS.map(({ i }) => ({
-    room: i,
-    toilets: [{ id: `wc${i}:t1`, node: `wc${i}:t1`, face: -PI / 2 }, { id: `wc${i}:t2`, node: `wc${i}:t2`, face: -PI / 2 }],
-    sinks: [{ id: `wc${i}:s1`, node: `wc${i}:s1`, face: PI / 2 }, { id: `wc${i}:s2`, node: `wc${i}:s2`, face: PI / 2 }],
-  })),
-  game: [ // bilardo ve langırt
-    { id: 'p1N', node: 'p1N', face: 0 }, { id: 'p1S', node: 'p1S', face: PI }, { id: 'p1E', node: 'p1E', face: -PI / 2 }, { id: 'p1W', node: 'p1W', face: PI / 2 },
-    { id: 'p2N', node: 'p2N', face: 0 }, { id: 'p2S', node: 'p2S', face: PI }, { id: 'p2E', node: 'p2E', face: -PI / 2 }, { id: 'p2W', node: 'p2W', face: PI / 2 },
-    { id: 'fW', node: 'fW', face: PI / 2 }, { id: 'fE', node: 'fE', face: -PI / 2 },
+  wc: [wcRoom(1, 33, 7.5, 61.5), wcRoom(2, 40.5, 7.5, 61.5)],
+  game: [ // bilardo (p…) ve langırt (f…): işbirliği alanı
+    S('p1N', 6.5, 31.2, 0), S('p1S', 6.5, 34.8, PI), S('p1E', 8.7, 33.0, -PI / 2), S('p1W', 4.3, 33.0, PI / 2),
+    S('p2N', 15.5, 31.2, 0), S('p2S', 15.5, 34.8, PI), S('p2E', 17.7, 33.0, -PI / 2), S('p2W', 13.3, 33.0, PI / 2),
+    S('fN', 11.0, 39.3, 0), S('fS', 11.0, 41.7, PI),
   ],
 }
 
-// ---- en kısa yol (Dijkstra) ----
-export function route(from, to) {
-  if (from === to) return [from]
-  const dist = new Map([[from, 0]]), prev = new Map(), done = new Set()
-  const open = [from]
-  while (open.length) {
-    open.sort((a, b) => dist.get(a) - dist.get(b))
-    const u = open.shift()
-    if (done.has(u)) continue
-    done.add(u)
-    if (u === to) break
-    for (const [v, w] of adj.get(u)) {
-      const nd = dist.get(u) + w
-      if (nd < (dist.get(v) ?? Infinity)) { dist.set(v, nd); prev.set(v, u); open.push(v) }
+// ---- engel ızgarası ----
+const CELL = 0.25
+const GX0 = T.x - 1, GZ0 = -1, GX1 = FLOOR.w + 1, GZ1 = FLOOR.d + 1
+const NX = Math.ceil((GX1 - GX0) / CELL), NZ = Math.ceil((GZ1 - GZ0) / CELL)
+const blocked = new Uint8Array(NX * NZ)
+const cx = x => Math.floor((x - GX0) / CELL), cz = z => Math.floor((z - GZ0) / CELL)
+const px = i => GX0 + (i + 0.5) * CELL, pz = j => GZ0 + (j + 0.5) * CELL
+const inGrid = (i, j) => i >= 0 && j >= 0 && i < NX && j < NZ
+const stoolsUsed = [...SPOTS.lunch].filter(s => s.sit).map(s => nodes.get(s.node))
+export const navRects = () => obstacleRects({ stools: true }).filter(r => {
+  if (!r[4].startsWith('stool')) return true
+  const mx = (r[0] + r[2]) / 2, mz = (r[1] + r[3]) / 2
+  return !stoolsUsed.some(([x, z]) => Math.hypot(x - mx, z - mz) < 0.3) // oturulan tabure engel değil (hedef)
+})
+{
+  // bina dışı: kapalı (teras hariç)
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const x = px(i), z = pz(j)
+    const inside = x > 0 && x < FLOOR.w && z > 0 && z < FLOOR.d
+    const terr = x > T.x && x <= 0.5 && z > T.z && z < T.z + T.d
+    if (!inside && !terr) blocked[j * NX + i] = 1
+  }
+  for (const [x0, z0, x1, z1] of navRects()) {
+    const i0 = cx(x0 - ROBOT_R), i1 = cx(x1 + ROBOT_R), j0 = cz(z0 - ROBOT_R), j1 = cz(z1 + ROBOT_R)
+    for (let j = Math.max(0, j0); j <= Math.min(NZ - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(NX - 1, i1); i++) {
+      const x = px(i), z = pz(j)
+      if (x > x0 - ROBOT_R && x < x1 + ROBOT_R && z > z0 - ROBOT_R && z < z1 + ROBOT_R) blocked[j * NX + i] = 1
     }
   }
-  if (!prev.has(to)) return null
-  const path = [to]
-  while (path[0] !== from) path.unshift(prev.get(path[0]))
-  return path
 }
-export const edges = () => { const out = []; for (const [a, l] of adj) for (const [b] of l) if (a < b) out.push([a, b]); return out }
+export const isFree = (x, z) => { const i = cx(x), j = cz(z); return inGrid(i, j) && !blocked[j * NX + i] }
+
+// konuma en yakın serbest hücre (en çok ~2 m)
+function freeCell(x, z) {
+  const i0 = cx(x), j0 = cz(z)
+  if (inGrid(i0, j0) && !blocked[j0 * NX + i0]) return [i0, j0]
+  let best = null, bd = Infinity
+  const r = Math.ceil(2 / CELL)
+  for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+    const i = i0 + di, j = j0 + dj
+    if (!inGrid(i, j) || blocked[j * NX + i]) continue
+    const d = di * di + dj * dj
+    if (d < bd) { bd = d; best = [i, j] }
+  }
+  return best
+}
+export const freePoint = (x, z) => { const c = freeCell(x, z); return c ? [px(c[0]), pz(c[1])] : null }
+
+// ---- A* ----
+const SQ2 = Math.SQRT2
+const NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, SQ2], [1, -1, SQ2], [-1, 1, SQ2], [-1, -1, SQ2]]
+const gS = new Float32Array(NX * NZ), prev = new Int32Array(NX * NZ), seen = new Uint32Array(NX * NZ), closed = new Uint32Array(NX * NZ)
+let stamp = 0
+function astar(a, b) {
+  stamp++
+  const heap = [] // [f, idx]
+  const push = (f, idx) => { heap.push([f, idx]); let c = heap.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (heap[p][0] <= heap[c][0]) break;[heap[p], heap[c]] = [heap[c], heap[p]]; c = p } }
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === c) break;[heap[m], heap[c]] = [heap[c], heap[m]]; c = m } } return top }
+  const [bi, bj] = b
+  const h = (i, j) => { const dx = Math.abs(i - bi), dz = Math.abs(j - bj); return Math.max(dx, dz) + (SQ2 - 1) * Math.min(dx, dz) }
+  const s = a[1] * NX + a[0]
+  gS[s] = 0; seen[s] = stamp; prev[s] = -1
+  push(h(a[0], a[1]), s)
+  const goal = bj * NX + bi
+  while (heap.length) {
+    const [, u] = pop()
+    if (closed[u] === stamp) continue
+    closed[u] = stamp
+    if (u === goal) { const out = []; for (let c = u; c !== -1; c = prev[c]) out.push([c % NX, (c / NX) | 0]); return out.reverse() }
+    const ui = u % NX, uj = (u / NX) | 0
+    for (const [di, dj, w] of NB) {
+      const vi = ui + di, vj = uj + dj
+      if (!inGrid(vi, vj)) continue
+      const v = vj * NX + vi
+      if (blocked[v] || closed[v] === stamp) continue
+      if (di && dj && (blocked[uj * NX + vi] || blocked[vj * NX + ui])) continue // köşe kesme yok
+      const g = gS[u] + w
+      if (seen[v] !== stamp || g < gS[v]) { gS[v] = g; seen[v] = stamp; prev[v] = u; push(g + h(vi, vj), v) }
+    }
+  }
+  return null
+}
+// iki hücre merkezi arasında engelsiz düz çizgi mi
+function los(a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) * 2)
+  for (let t = 0; t <= n; t++) {
+    const i = Math.round(a[0] + (dx * t) / n), j = Math.round(a[1] + (dz * t) / n)
+    if (blocked[j * NX + i]) return false
+    // çapraz geçişte iki komşu hücre de açık olmalı (ince duvar köşesinden sızmasın)
+    const i2 = Math.floor(a[0] + (dx * t) / n + 0.5), j2 = Math.floor(a[1] + (dz * t) / n)
+    if (inGrid(i2, j2) && blocked[j2 * NX + i2] && blocked[j * NX + i]) return false
+  }
+  return true
+}
+
+const cache = new Map()
+const wid = (i, j) => `w:${px(i).toFixed(2)},${pz(j).toFixed(2)}`
+export function route(from, to) {
+  if (from === to) return [from]
+  const key = from + '>' + to
+  if (cache.has(key)) return cache.get(key)
+  const A = nodes.get(from), B = nodes.get(to)
+  let res = null
+  if (A && B) {
+    const ca = freeCell(A[0], A[1]), cb = freeCell(B[0], B[1])
+    if (ca && cb) {
+      const cells = ca[0] === cb[0] && ca[1] === cb[1] ? [ca] : astar(ca, cb)
+      if (cells) {
+        // en uzak görünür noktaya atlayan düzleştirme
+        const pts = [cells[0]]
+        let i = 0
+        while (i < cells.length - 1) {
+          let j = cells.length - 1
+          while (j > i + 1 && !los(cells[i], cells[j])) j--
+          pts.push(cells[j]); i = j
+        }
+        res = [from]
+        for (const [ci, cj] of pts) { const id = wid(ci, cj); N(id, px(ci), pz(cj)); if (res[res.length - 1] !== id) res.push(id) }
+        res.push(to)
+      }
+    }
+  }
+  cache.set(key, res)
+  return res
+}
