@@ -11,6 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const port = Number(process.env.PORT || 3000)
 const url = `http://localhost:${port}`
 const [cmd = 'start', ...args] = process.argv.slice(2)
+if (args.includes('--sim')) process.env.AGENT_OFFICE_SIM = '1' // gerçek agent çalıştırma, yalnızca simülasyon
 
 const ping = async () => {
   try {

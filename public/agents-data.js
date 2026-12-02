@@ -14,3 +14,29 @@ for (const [room, names, colors] of spec) {
 }
 AGENTS.push({ id: 'exec-1', name: 'Şef', role: 'Yönetici', icon: '👔', room: 'exec', color: 0xff6b6b, desk: 0 })
 AGENTS.push({ id: 'exec-2', name: 'Koordinatör', role: 'Yönetici Yardımcısı', icon: '📋', room: 'exec', color: 0xff8f8f, desk: 1 })
+
+// ---- yetkiler (normal alt agentlardaki gibi: araç başına Kapalı / Sor / İzinli) ----
+export const TOOL_LIST = [
+  { id: 'Read', label: 'Dosya oku', risk: 'low' },
+  { id: 'Grep', label: 'İçerikte ara', risk: 'low' },
+  { id: 'Glob', label: 'Dosya bul', risk: 'low' },
+  { id: 'WebSearch', label: 'Web araması', risk: 'low' },
+  { id: 'WebFetch', label: 'Web sayfası getir', risk: 'low' },
+  { id: 'Edit', label: 'Dosya düzenle', risk: 'high' },
+  { id: 'Write', label: 'Dosya yaz', risk: 'high' },
+  { id: 'Bash', label: 'Komut çalıştır', risk: 'high' },
+]
+export const TOOL_STATES = ['off', 'ask', 'allow'] // kapalı · her seferinde sor · izinli
+export const MODELS = ['', 'sonnet', 'opus', 'haiku'] // '' = Claude Code'un varsayılanı
+
+// Varsayılan: yalnızca okuma izinli, düzenleme/komut kapalı; çalışma klasörü boşsa ~/.agent-office/work
+export const DEFAULT_PERMS = {
+  tools: { Read: 'allow', Grep: 'allow', Glob: 'allow', WebSearch: 'ask', WebFetch: 'ask', Edit: 'off', Write: 'off', Bash: 'off' },
+  cwd: '',
+  model: '',
+}
+export const PRESETS = {
+  'Sadece oku': { Read: 'allow', Grep: 'allow', Glob: 'allow', WebSearch: 'ask', WebFetch: 'ask', Edit: 'off', Write: 'off', Bash: 'off' },
+  'Oku + yaz (sorarak)': { Read: 'allow', Grep: 'allow', Glob: 'allow', WebSearch: 'allow', WebFetch: 'allow', Edit: 'ask', Write: 'ask', Bash: 'off' },
+  'Tam yetki (sorarak)': { Read: 'allow', Grep: 'allow', Glob: 'allow', WebSearch: 'allow', WebFetch: 'allow', Edit: 'ask', Write: 'ask', Bash: 'ask' },
+}

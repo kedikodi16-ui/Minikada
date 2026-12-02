@@ -3,8 +3,19 @@
   "version": "0.1.0",
   "description": "3D low-poly agent ofisi: robotlar masalarında çalışır, arada tuvalete, sigaraya, kahveye ve öğle yemeğine çıkar",
   "type": "module",
-  "bin": { "agent-office": "bin/agent-office.js" },
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
-  "dependencies": { "express": "^5.1.0", "three": "0.187.0" }
+  "bin": {
+    "agent-office": "bin/agent-office.js"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.334",
+    "express": "^5.1.0",
+    "three": "0.187.0",
+    "ws": "^8.23.1"
+  }
 }

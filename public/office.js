@@ -4,6 +4,7 @@ import { FLOOR, ROOMS, CORRIDOR, DESKS, TERRACE } from './layout.js'
 import { AGENTS, saveAgent } from './agents.js'
 import * as M from './models.js'
 import { createLife } from './life.js'
+import { createTasks } from './tasks.js'
 
 const canvas = document.getElementById('scene')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
@@ -343,6 +344,7 @@ export function select(id) {
     goalDist = 17
   }
   renderCard()
+  tasks?.render()
 }
 export function home() {
   if (selectedId) robots.get(selectedId).userData.ring.visible = false
@@ -350,6 +352,7 @@ export function home() {
   goalTarget = HOME_TARGET.clone()
   goalDist = HOME_DIST
   renderCard()
+  tasks?.render()
 }
 $('home').addEventListener('click', home)
 
@@ -398,6 +401,22 @@ form.addEventListener('submit', async e => {
     }
   }
 }
+
+// ---------- Görev paneli + konuşma balonu ----------
+const bubbles = new Map()
+function showBubble(id, text) {
+  const r = robots.get(id)
+  if (!r) return
+  const old = bubbles.get(id)
+  if (old) { r.remove(old.sprite); old.sprite.material.map.dispose(); old.sprite.material.dispose() }
+  const sprite = M.makeBubble(text)
+  sprite.position.set(0, 3.9, 0)
+  r.add(sprite)
+  bubbles.set(id, { sprite, until: performance.now() + 15000 })
+}
+function markAttention(id, on) { document.querySelector(`#list li[data-id="${id}"]`)?.classList.toggle('attn', on) }
+let tasks = null
+tasks = createTasks({ $, byId, getSelected: () => selectedId, setStatus, showBubble, markAttention })
 
 // tıklama / hover
 const ray = new THREE.Raycaster()
@@ -463,6 +482,7 @@ function frame() {
   controls.update()
 
   life.update(t, dt)
+  for (const [id, b] of bubbles) if (performance.now() > b.until) { robots.get(id).remove(b.sprite); b.sprite.material.map.dispose(); b.sprite.material.dispose(); bubbles.delete(id) }
   if (selectedId) {
     const p = life.position(selectedId)
     if (p && life.isAway(selectedId)) {

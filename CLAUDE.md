@@ -13,6 +13,11 @@
 - Komutla: `agent-office list` (kimlikler), `agent-office rename dev-3 "Yeni Ad" "Yeni Rol"`, `agent-office reset dev-3`.
 - Değişiklikler `~/.agent-office/agents.json` dosyasına yazılır (kod değişmez). Varsayılanlar `public/agents-data.js` içindedir.
 
+## Ajanlara görev / yetki
+- Başlat → `lib/runner.js` (Claude Agent SDK `query`, `tools`/`allowedTools`/`canUseTool`, `permissionMode: 'default'`, `settingSources: []`). Simülasyon: `AGENT_OFFICE_SIM=1` ya da `agent-office start --sim`.
+- Yetkiler ajan başına `~/.agent-office/agents.json` içinde `perms` (araç: off|ask|allow, cwd, model). Varsayılanlar `public/agents-data.js` (`DEFAULT_PERMS`).
+- Sunucu Origin/Host kontrolü yapar; `PUT /api/agents/:id` ve WebSocket yalnızca localhost kaynaklıdır. Bunu gevşetme.
+
 ## Yapı
 - `server.js`: Express (yalnızca 127.0.0.1) + `/api/agents`.
 - `bin/agent-office.js`: start/stop/status/list/rename/reset.

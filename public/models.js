@@ -520,6 +520,32 @@ export function setNameLabel(sprite, name, role, color) {
   sprite.material.map.needsUpdate = true
 }
 
+// Görev sonucu için konuşma balonu
+export function makeBubble(text) {
+  const cv = document.createElement('canvas')
+  cv.width = 512; cv.height = 256
+  const c = cv.getContext('2d')
+  c.fillStyle = 'rgba(255,255,255,0.97)'; roundRect(c, 8, 8, 496, 200, 28); c.fill()
+  c.beginPath(); c.moveTo(236, 206); c.lineTo(256, 246); c.lineTo(276, 206); c.closePath(); c.fill()
+  c.lineWidth = 5; c.strokeStyle = '#7cc4ff'; roundRect(c, 8, 8, 496, 200, 28); c.stroke()
+  c.fillStyle = '#22283a'; c.font = '500 30px system-ui, sans-serif'; c.textAlign = 'left'
+  const words = String(text).replace(/\s+/g, ' ').trim().split(' ')
+  const lines = []; let cur = ''
+  for (const w of words) {
+    if (c.measureText((cur + ' ' + w).trim()).width > 460) { lines.push(cur); cur = w } else cur = (cur + ' ' + w).trim()
+    if (lines.length === 4) break
+  }
+  if (lines.length < 4 && cur) lines.push(cur)
+  else if (lines.length === 4) lines[3] = lines[3].replace(/.{0,2}$/, '…')
+  lines.slice(0, 4).forEach((l, i) => c.fillText(l, 28, 56 + i * 40))
+  const tex = new THREE.CanvasTexture(cv)
+  tex.colorSpace = THREE.SRGBColorSpace
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }))
+  s.scale.set(3.2, 1.6, 1)
+  s.renderOrder = 11
+  return s
+}
+
 export function makeRoomLabel(text) {
   const cv = document.createElement('canvas')
   cv.width = 512; cv.height = 96

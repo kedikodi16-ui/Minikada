@@ -7,6 +7,7 @@
 <style>
   :root { --bg:#eef3fa; --ink:#22283a; --mute:#6b7388; --line:#dbe3f0; --card:#fff; --acc:#4a7cff; }
   * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
   html, body { margin:0; height:100%; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
   #app { display:grid; grid-template-columns: 1fr 340px; height:100%; }
   #stage { position:relative; min-width:0; }
@@ -18,6 +19,36 @@
   #clock b { font-size:16px; font-variant-numeric:tabular-nums; }
   #clock span { font-size:11px; color:var(--mute); }
   body.lunch #clock { background:#fff4cf; border-color:#f0d27a; }
+  #mode-chip { font-size:12px; padding:5px 10px; border-radius:999px; background:#fff; border:1px solid var(--line); color:var(--mute); }
+  #mode-chip[data-mode="real"] { background:#e6f8ee; border-color:#a9e0c0; color:#17794a; }
+  #mode-chip[data-mode="sim"] { background:#fff4cf; border-color:#f0d27a; color:#8a6400; }
+  #task { margin-top:2px; }
+  #card .row { display:flex; gap:8px; margin-top:8px; align-items:center; }
+  #card .row .go { margin-top:0; }
+  #stop { flex:0 0 auto; }
+  .go.on { opacity:1; cursor:pointer; }
+  .go:disabled { opacity:.45; cursor:not-allowed; }
+  #card { max-height:64%; overflow:auto; }
+  #log { margin-top:10px; max-height:140px; overflow:auto; background:#f7f9fd; border:1px solid var(--line); border-radius:10px; padding:6px 8px; font-size:12px; }
+  #log .l { padding:2px 0; word-break:break-word; }
+  #log .tool { font-family:ui-monospace,monospace; color:#3c5aa8; }
+  #log .info { color:var(--mute); }
+  #log .error { color:#c0392b; }
+  #result { margin-top:8px; background:#eefaf3; border:1px solid #bfe5cf; border-radius:10px; padding:9px 10px; font-size:13px; white-space:pre-wrap; word-break:break-word; max-height:180px; overflow:auto; }
+  #result.err { background:#fdeeee; border-color:#f0c2c2; color:#9b2c2c; }
+  #perm { margin-top:10px; display:grid; gap:8px; }
+  .ask { border:1px solid #f0d27a; background:#fffaeb; border-radius:10px; padding:9px 10px; font-size:13px; }
+  .ask code { display:block; margin:6px 0; font-size:12px; word-break:break-all; background:#fff; border:1px solid var(--line); border-radius:6px; padding:5px 7px; }
+  #perms { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; font-size:13px; }
+  #perms summary { cursor:pointer; color:var(--mute); }
+  .presets { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .ghost.sm { padding:5px 9px; font-size:12px; border-radius:8px; }
+  .pt { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:3px 0; }
+  .pt.risk span::after { content:' ⚠'; color:#c78a00; }
+  .pt select, .fld select { border:1px solid var(--line); border-radius:8px; padding:4px 6px; font:inherit; }
+  .fld { display:grid; gap:3px; margin-top:8px; font-size:12px; color:var(--mute); }
+  .fld input { border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; font-size:13px; color:var(--ink); }
+  #list li.attn::after { content:'●'; color:#e0a100; margin-left:6px; font-size:10px; }
   .hint { position:absolute; left:16px; bottom:12px; font-size:12px; color:var(--mute); background:rgba(255,255,255,.75); padding:6px 10px; border-radius:8px; }
   aside { background:#fff; border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
   #card { padding:16px; border-bottom:1px solid var(--line); }
@@ -56,7 +87,7 @@
 <div id="app">
   <div id="stage">
     <canvas id="scene"></canvas>
-    <div class="hud"><h1>Agent Ofisi</h1><button id="home">Genel görünüm</button><div id="clock"><b id="clock-t">09:00</b><span id="clock-p">Sabah mesaisi</span></div></div>
+    <div class="hud"><h1>Agent Ofisi</h1><button id="home">Genel görünüm</button><div id="clock"><b id="clock-t">09:00</b><span id="clock-p">Sabah mesaisi</span></div><span id="mode-chip" data-mode="off"></span></div>
     <div class="hint">Sürükle: döndür · Tekerlek: yakınlaş · Sağ tuş: kaydır · Bir robota tıkla</div>
   </div>
   <aside>
@@ -70,9 +101,20 @@
           <div class="row"><button type="submit" class="go on">Kaydet</button><button type="button" id="f-cancel" class="ghost">Vazgeç</button></div>
         </form>
         <div class="meta"><span>Oda</span><span id="c-room"></span><span>Durum</span><span><i id="c-dot"></i><span id="c-status"></span></span></div>
-        <textarea disabled placeholder="Göreve ne yapması gerektiğini yazın…"></textarea>
-        <button class="go" disabled>Başlat</button>
-        <div class="note">Görev verme bir sonraki aşamada açılacak.</div>
+        <div id="perm" hidden></div>
+        <textarea id="task" placeholder="Göreve ne yapması gerektiğini yazın… (Ctrl/⌘+Enter)"></textarea>
+        <div class="row"><button id="go" class="go on" type="button">Başlat</button><button id="stop" class="ghost" type="button" hidden>İptal</button></div>
+        <div id="log" hidden></div>
+        <div id="result" hidden></div>
+        <details id="perms">
+          <summary>Yetkiler</summary>
+          <div id="perm-presets" class="presets"></div>
+          <div id="perm-tools"></div>
+          <label class="fld">Çalışma klasörü<input id="pm-cwd" placeholder="boş: ~/.agent-office/work" maxlength="300" autocomplete="off"></label>
+          <label class="fld">Model<select id="pm-model"></select></label>
+          <div class="row"><button id="pm-save" class="go on" type="button">Yetkileri kaydet</button><span id="pm-msg" class="note"></span></div>
+          <div class="note">Kapalı: araç ajana hiç verilmez. Sor: normal Claude Code kuralları — riskli işlemlerde (dosya yazma, komut) sizden onay ister; zararsız okuma komutları sormadan çalışabilir. İzinli: sormadan çalışır.</div>
+        </details>
       </div>
     </div>
     <ul id="list"></ul>

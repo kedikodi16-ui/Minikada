@@ -36,5 +36,16 @@ Değişiklikler `~/.agent-office/agents.json` dosyasında saklanır (depodaki ko
 ## Dosyalar
 `server.js` (Express + /api/agents) · `bin/agent-office.js` (komut) · `public/` (Three.js: `layout.js` kat planı, `models.js` modeller, `nav.js` yürüme grafiği, `life.js` mola davranışı, `office.js` sahne).
 
-## Durum
-Şimdilik görsel ve davranış simülasyonu; robotlara gerçek görev verme (Claude Agent SDK) sonraki aşamadır. Görev başlatılan ("çalışıyor") robotlar mola vermez, masasına döner.
+## Ajanlara görev verme (gerçek alt agentlar)
+Bir robotu seçin, görevi yazın, **Başlat**'a basın. Sunucu o robot için Claude Agent SDK ile gerçek bir agent çalıştırır; adımlar canlı log olarak, sonuç robotun üstünde balon ve panelde görünür. Görevdeki robot masasında çalışır, mola vermez.
+
+**Kimlik:** Claude Code'a giriş yaptıysanız (`claude`) başka bir şey gerekmez; yoksa `ANTHROPIC_API_KEY` tanımlayın. Giriş yoksa görev hata verir ve nedenini panelde yazar. Hiç gerçek agent çalıştırmadan denemek için: `agent-office start --sim`.
+
+**Yetkiler (normal alt agentlar gibi, her ajan için ayrı):** robot seçili iken panelde **Yetkiler**:
+- Araç başına **Kapalı / Sor / İzinli** (Dosya oku, İçerikte ara, Dosya bul, Web araması, Web sayfası, Dosya düzenle, Dosya yaz, Komut çalıştır).
+- **Çalışma klasörü** (boşsa `~/.agent-office/work`) ve **model**.
+- Hazır ayarlar: *Sadece oku* (varsayılan), *Oku + yaz (sorarak)*, *Tam yetki (sorarak)*.
+- **Sor** seçili araç riskli bir işlem yapacağı zaman panelde İzin ver / Reddet sorusu çıkar (5 dakikada cevap gelmezse reddedilir). Soru bekleyen robotun listede yanında ● görünür.
+- Ajan çalışırken ayarları değiştirilemez; aynı anda en fazla 5 ajan çalışır.
+
+**Güvenlik:** sunucu yalnızca `127.0.0.1`'e bağlanır; başka sitelerden gelen istekler (Origin/Host kontrolü) reddedilir. Ajanlar yalnızca sizin verdiğiniz araçları kullanabilir, kullanıcı genel Claude ayarları (`~/.claude/settings.json`) bu izinleri değiştirmez. "Tam yetki" verdiğiniz ajan seçtiğiniz klasörde dosya yazabilir ve komut çalıştırabilir; klasörü buna göre seçin.

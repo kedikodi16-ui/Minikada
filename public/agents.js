@@ -1,6 +1,6 @@
 // Ajan listesi: varsayılanlar (agents-data.js) + kullanıcının verdiği ad/rol değişiklikleri.
 // Değişiklikler sunucuda ~/.agent-office/agents.json içinde saklanır; sunucu yoksa tarayıcıda (localStorage).
-import { AGENTS } from './agents-data.js'
+import { AGENTS, DEFAULT_PERMS } from './agents-data.js'
 
 const LS = 'agent-office:agents'
 const lsRead = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') } catch { return {} } }
@@ -19,9 +19,11 @@ export function applyOverride(id, patch) {
   if (!a) return null
   if (patch.name) a.name = patch.name
   if (patch.role) a.role = patch.role
+  if (patch.perms) a.perms = patch.perms
   return a
 }
 
+for (const a of AGENTS) a.perms = structuredClone(DEFAULT_PERMS)
 const saved = await loadOverrides()
 for (const [id, patch] of Object.entries(saved)) applyOverride(id, patch)
 

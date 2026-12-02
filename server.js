@@ -1,22 +1,40 @@
 import express from 'express'
+import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { WebSocketServer } from 'ws'
 import { AGENTS } from './public/agents-data.js'
 import { readOverrides, writeOverrides, sanitize } from './lib/store.js'
+import { createRunner } from './lib/runner.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const app = express()
+const port = Number(process.env.PORT || 3000)
+const host = process.env.HOST || '127.0.0.1' // yalnızca bu bilgisayardan erişilir
 const ids = new Set(AGENTS.map(a => a.id))
+const sim = process.env.AGENT_OFFICE_SIM === '1'
 
-app.use(express.json({ limit: '4kb' }))
+// Ajanlar dosya yazıp komut çalıştırabildiği için başka sitelerin bu sunucuya
+// istek atmasını (CSRF, WebSocket kaçırma, DNS rebinding) engelle.
+const allowedHost = h => { const m = /^(localhost|127\.0\.0\.1|\[::1\])(:(\d+))?$/.exec(h ?? ''); return !!m && Number(m[3] || 80) === port }
+const allowedOrigin = o => { if (!o) return true; try { const u = new URL(o); return ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname) && Number(u.port || 80) === port } catch { return false } }
+
+const app = express()
+app.disable('x-powered-by')
+app.use((req, res, next) => {
+  if (!allowedHost(req.headers.host)) return res.status(403).json({ error: 'host reddedildi' })
+  if (req.method !== 'GET' && req.method !== 'HEAD' && !allowedOrigin(req.headers.origin)) return res.status(403).json({ error: 'origin reddedildi' })
+  next()
+})
+app.use(express.json({ limit: '16kb' }))
 app.get('/api/ping', (_req, res) => res.json({ ok: true, app: 'agent-office' }))
 
-// Ajan adları/rolleri: varsayılanların üstüne yazılan değişiklikler
+// Ajan adları/rolleri/yetkileri: varsayılanların üstüne yazılan değişiklikler
 app.get('/api/agents', (_req, res) => res.json(readOverrides()))
 app.put('/api/agents/:id', (req, res) => {
   if (!ids.has(req.params.id)) return res.status(404).json({ error: 'bilinmeyen ajan' })
+  if (runner.snapshot()[req.params.id]?.state === 'working') return res.status(409).json({ error: 'ajan çalışırken ayar değişmez' })
   const patch = sanitize(req.body)
-  if (!Object.keys(patch).length) return res.status(400).json({ error: 'ad veya rol gerekli' })
+  if (!Object.keys(patch).length) return res.status(400).json({ error: 'ad, rol veya yetki gerekli' })
   const all = readOverrides()
   all[req.params.id] = { ...all[req.params.id], ...patch }
   writeOverrides(all)
@@ -32,6 +50,27 @@ app.delete('/api/agents/:id', (req, res) => {
 app.use('/vendor/three', express.static(path.join(here, 'node_modules/three')))
 app.use(express.static(path.join(here, 'public')))
 
-const port = Number(process.env.PORT || 3000)
-const host = process.env.HOST || '127.0.0.1' // yalnızca bu bilgisayardan erişilir
-app.listen(port, host, () => console.log(`Agent Ofisi: http://localhost:${port}`))
+const server = http.createServer(app)
+const wss = new WebSocketServer({ noServer: true, maxPayload: 32 * 1024 })
+const broadcast = msg => { const data = JSON.stringify(msg); for (const c of wss.clients) if (c.readyState === 1) c.send(data) }
+const runner = createRunner({ broadcast, sim })
+
+server.on('upgrade', (req, socket, head) => {
+  if (req.url !== '/ws' || !allowedHost(req.headers.host) || !allowedOrigin(req.headers.origin) || !req.headers.origin) { socket.destroy(); return }
+  wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws))
+})
+
+wss.on('connection', ws => {
+  ws.send(JSON.stringify({ type: 'hello', mode: sim ? 'sim' : 'real', agents: runner.snapshot() }))
+  ws.on('message', async raw => {
+    let m
+    try { m = JSON.parse(String(raw)) } catch { return }
+    if (!m || typeof m !== 'object' || !ids.has(m.agentId)) return
+    const reply = o => ws.readyState === 1 && ws.send(JSON.stringify({ ...o, agentId: m.agentId }))
+    if (m.type === 'task') { const r = await runner.start(m.agentId, m.text); if (r.error) reply({ type: 'error', text: r.error }) }
+    else if (m.type === 'cancel') runner.cancel(m.agentId)
+    else if (m.type === 'permission-reply' && typeof m.reqId === 'string') runner.answer(m.agentId, m.reqId, m.allow === true)
+  })
+})
+
+server.listen(port, host, () => console.log(`Agent Ofisi: http://localhost:${port}${sim ? '  (simülasyon modu)' : ''}`))
