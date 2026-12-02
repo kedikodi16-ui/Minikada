@@ -14,6 +14,7 @@
   #scene { width:100%; height:100%; display:block; cursor:grab; }
   .hud { position:absolute; left:16px; top:14px; display:flex; gap:10px; align-items:center; }
   .hud h1 { margin:0; font-size:18px; letter-spacing:.2px; }
+  .hud select { border:1px solid var(--line); background:#fff; border-radius:10px; padding:7px 8px; font:inherit; font-size:13px; }
   .hud button { border:1px solid var(--line); background:#fff; border-radius:10px; padding:7px 12px; font:inherit; font-size:13px; cursor:pointer; }
   #clock { display:flex; flex-direction:column; align-items:flex-start; background:#fff; border:1px solid var(--line); border-radius:10px; padding:4px 12px; line-height:1.15; }
   #clock b { font-size:16px; font-variant-numeric:tabular-nums; }
@@ -90,7 +91,7 @@
 <div id="app">
   <div id="stage">
     <canvas id="scene"></canvas>
-    <div class="hud"><h1>Agent Ofisi</h1><button id="home">Genel görünüm</button><div id="clock"><b id="clock-t">09:00</b><span id="clock-p">Sabah mesaisi</span></div><span id="mode-chip" data-mode="off"></span></div>
+    <div class="hud"><h1>Agent Ofisi</h1><button id="home">Genel görünüm</button><button id="light" title="Işık modu">🌓 Oto</button><select id="quality" title="Grafik kalitesi"></select><div id="clock"><b id="clock-t">09:00</b><span id="clock-p">Sabah mesaisi</span></div><span id="mode-chip" data-mode="off"></span></div>
     <div class="hint">Sürükle: döndür · Tekerlek: yakınlaş · Sağ tuş: kaydır · Bir robota tıkla</div>
   </div>
   <aside>

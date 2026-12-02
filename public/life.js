@@ -6,7 +6,7 @@ import { AGENTS } from './agents.js'
 const PI = Math.PI
 const WALK = 1.8 // birim/sn
 const SIM_MIN_PER_SEC = 2 // 1 gerçek saniye = 2 ofis dakikası → 1 ofis saati = 30 sn
-const DAY_START = 9, DAY_END = 18.5
+const DAY_START = 8, DAY_END = 21 // gün doğumundan geceye: ışık döngüsü (env.js) bu saate bağlıdır
 const LUNCH_FROM = 12, LUNCH_TO = 14
 const rand = (a, b) => a + Math.random() * (b - a)
 const pick = arr => arr[Math.floor(Math.random() * arr.length)]
@@ -47,7 +47,7 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
   // ---------- saat ----------
   const clock = { h: 9.4 }
   const isLunch = () => clock.h >= LUNCH_FROM && clock.h < LUNCH_TO
-  const phase = () => (clock.h < LUNCH_FROM ? 'Sabah mesaisi' : clock.h < LUNCH_TO ? 'Öğle arası' : 'Öğleden sonra')
+  const phase = () => (clock.h < LUNCH_FROM ? 'Sabah mesaisi' : clock.h < LUNCH_TO ? 'Öğle arası' : clock.h < 17.5 ? 'Öğleden sonra' : clock.h < 19.3 ? 'Akşam' : 'Gece')
 
   // ---------- rezervasyon ----------
   const reserved = new Map() // nokta id -> agent id

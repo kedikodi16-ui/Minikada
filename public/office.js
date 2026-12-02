@@ -5,21 +5,16 @@ import { AGENTS, saveAgent } from './agents.js'
 import * as M from './models.js'
 import { createLife } from './life.js'
 import { createTasks } from './tasks.js'
+import { createEnv, QUALITY } from './env.js'
 
 const canvas = document.getElementById('scene')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-renderer.shadowMap.enabled = true
-renderer.shadowMap.type = THREE.PCFShadowMap
-renderer.toneMapping = THREE.ACESFilmicToneMapping
-renderer.toneMappingExposure = 1.05
 
 const scene = new THREE.Scene()
-scene.background = new THREE.Color(0xdbe7f5)
 
 const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 400)
 const HOME_TARGET = new THREE.Vector3(FLOOR.w / 2 + 2.5, 0, FLOOR.d / 2 - 1)
-const HOME_DIST = 70
+const HOME_DIST = 92
 const HOME_DIR = new THREE.Vector3(10, 50, 50).normalize()
 camera.position.copy(HOME_TARGET).addScaledVector(HOME_DIR, HOME_DIST)
 
@@ -31,26 +26,13 @@ controls.minDistance = 8
 controls.maxDistance = 100
 controls.update()
 
-// ---------- Işık ----------
-scene.add(new THREE.HemisphereLight(0xffffff, 0xbfd0e8, 1.15))
-const sun = new THREE.DirectionalLight(0xfff4e0, 2.1)
-sun.position.set(FLOOR.w / 2 - 14, 40, FLOOR.d / 2 + 22)
-sun.target.position.set(FLOOR.w / 2, 0, FLOOR.d / 2)
-sun.castShadow = true
-sun.shadow.mapSize.set(4096, 4096)
-Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 28, bottom: -28, near: 1, far: 120 })
-sun.shadow.bias = -0.0004
-sun.shadow.normalBias = 0.03
-scene.add(sun, sun.target)
+// ---------- Dış ortam, ışık, gün/gece (env.js) ----------
+const env = createEnv({ scene, renderer, camera, FLOOR, TERRACE })
+env.setInteriorLights([[10, 6], [24, 6], [35, 6], [8, 22], [21, 22], [34, 20], [29, 22]])
 
 // ---------- Zemin ve duvarlar ----------
 const slab = M.box(FLOOR.w + 1.2, 0.6, FLOOR.d + 1.2, 0xc9d3e3, { x: FLOOR.w / 2, z: FLOOR.d / 2, y: -0.62, r: 0.2 })
 scene.add(slab)
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0xcfdcee, roughness: 1 }))
-ground.rotation.x = -Math.PI / 2
-ground.position.y = -0.63
-ground.receiveShadow = true
-scene.add(ground)
 
 const FLOOR_KIND = { research: 'carpet', dev: 'carpet', writing: 'carpet', review: 'carpet', reception: 'wood', meeting: 'wood', exec: 'wood', kitchen: 'tiles', wc1: 'tiles', wc2: 'tiles', corridor: 'tiles' }
 function floorPlate(r) {
@@ -130,6 +112,7 @@ for (const [roomId, list] of Object.entries(DESKS)) {
     put(M.makeDesk({ dual: roomId === 'dev', room: roomId }), x, z)
     const chair = put(M.makeChair(roomId === 'exec' ? 0xd9777a : roomId === 'dev' ? 0x4cae82 : roomId === 'writing' ? 0xe49a4a : roomId === 'review' ? 0x9b79d6 : 0x5a8bd6), x, z - 1.0, Math.PI)
     chair.userData.base = { z: z - 1.0, ry: Math.PI }
+    chair.userData.noMerge = true // robotlarla birlikte hareket eder
     const agent = AGENTS.find(a => a.room === roomId && a.desk === i)
     if (agent) chairs.set(agent.id, chair)
   })
@@ -277,6 +260,10 @@ put(M.makePlant(1.0, 1), 10.0, 15.5); put(M.makePlant(1.0, 0), 20.0, 12.7); put(
   scene.add(l)
 }
 
+// ---------- Statik geometriyi birleştir (çizim çağrılarını azaltır) ----------
+env.registerGlow(scene)
+const mergeInfo = env.mergeStatic(scene)
+
 // ---------- Robotlar ----------
 const robots = new Map()
 const ROBOT_SCALE = 1
@@ -355,6 +342,17 @@ export function home() {
   tasks?.render()
 }
 $('home').addEventListener('click', home)
+{ // ışık modu: Oto → Gündüz → Gece
+  const b = $('light'), order = ['auto', 'day', 'night'], label = { auto: '🌓 Oto', day: '☀ Gündüz', night: '☾ Gece' }
+  const show = () => { b.textContent = label[env.getMode()] }
+  b.addEventListener('click', () => { env.setMode(order[(order.indexOf(env.getMode()) + 1) % 3]); show() })
+  show()
+  const q = $('quality')
+  q.innerHTML = ''
+  for (const [k, v] of Object.entries(QUALITY)) { const o = document.createElement('option'); o.value = k; o.textContent = `Kalite: ${v.name}`; q.append(o) }
+  q.value = env.quality
+  q.addEventListener('change', () => { try { localStorage.setItem('ao-quality', q.value) } catch {} ; const u = new URL(location.href); u.searchParams.delete('q'); location.href = u })
+}
 
 // ad / rol düzenleme
 const form = $('c-form')
@@ -462,6 +460,7 @@ canvas.addEventListener('pointermove', e => {
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight
   renderer.setSize(w, h, false)
+  env.resize(w, h)
   camera.aspect = w / h
   camera.updateProjectionMatrix()
 }
@@ -528,15 +527,17 @@ function frame() {
     }
   })
 
-  renderer.render(scene, camera)
+  env.update(life.clock.h)
+  env.render()
   requestAnimationFrame(frame)
 }
 frame()
 
 // demo: ?demo=1 rastgele durumlar gösterir
+{ const t0 = parseFloat(new URLSearchParams(location.search).get('t')); if (t0) life.setHour(t0) } // ?t=19.5: ofis saati (ışık testi)
 if (new URLSearchParams(location.search).has('demo')) {
   const ids = AGENTS.map(a => a.id)
   ids.forEach((id, i) => setStatus(id, i % 5 === 0 ? 'working' : i % 7 === 0 ? 'done' : 'idle'))
 }
-window.__office = { select, home, setStatus, robots, camera, controls, AGENTS, life }
+window.__office = { select, home, setStatus, robots, camera, controls, AGENTS, life, env, renderer, scene, mergeInfo }
 document.body.dataset.ready = '1'

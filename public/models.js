@@ -11,7 +11,7 @@ export const mat = (color, o = {}) => {
 
 export function box(w, h, d, color, { r = 0.04, x = 0, y = 0, z = 0, o, shadow = true } = {}) {
   const rr = Math.max(0.001, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001))
-  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, rr), mat(color, o))
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 1, rr), mat(color, o)) // segments=1: üçgen sayısını ~3 kat azaltır
   m.position.set(x, y + h / 2, z) // y = alt kenar
   m.castShadow = shadow
   m.receiveShadow = true
@@ -305,7 +305,7 @@ export function makeTable(w, d, color = 0xf3e3cf) {
 export function makeBoard(w, h, kind = 'whiteboard') {
   const g = new THREE.Group()
   g.add(box(w, h, 0.07, 0x9aa3b5, { y: 0.6, r: 0.03 }))
-  const face = plane(w - 0.14, h - 0.14, kind === 'whiteboard' ? mat(0xffffff, { flatShading: false }) : new THREE.MeshBasicMaterial({ map: boardTexture(kind), toneMapped: false }), { y: 0.6 + h / 2, z: 0.04 })
+  const face = plane(w - 0.14, h - 0.14, kind === 'whiteboard' ? mat(0xffffff, { flatShading: false }) : (() => { const m = new THREE.MeshBasicMaterial({ map: boardTexture(kind), toneMapped: false }); if (kind === 'mind' || kind === 'scribble') m.userData.noGlow = true; return m })(), { y: 0.6 + h / 2, z: 0.04 })
   g.add(face)
   for (const sx of [-1, 1]) g.add(box(0.07, 0.62, 0.07, 0x7a8296, { x: sx * (w / 2 - 0.12) }))
   g.add(box(w - 0.3, 0.04, 0.1, 0x7a8296, { y: 0.58, z: 0.05 })) // kalemlik
