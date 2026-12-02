@@ -18,7 +18,7 @@
 - Yetkiler ajan başına `~/.agent-office/agents.json` içinde `perms` (araç: off|ask|allow, cwd, model). Varsayılanlar `public/agents-data.js` (`DEFAULT_PERMS`).
 - Sunucu Origin/Host kontrolü yapar; `PUT /api/agents/:id` ve WebSocket yalnızca localhost kaynaklıdır. Bunu gevşetme.
 
-- Paketli SDK ikilisi yoksa/çalışmıyorsa (android-arm64 vb.) `lib/runner.js` sırayla `~/.agent-office/claude-js` (düz JS Claude Code 2.1.112; `lib/claude-js.js`, `agent-office setup-claude`) ve PATH'teki `claude`'u `pathToClaudeCodeExecutable` ile dener; `AGENT_OFFICE_CLAUDE` hep önceliklidir. Termux'ta install.sh bunu otomatik kurar. Kullanıcıya: `agent-office doctor`, `agent-office claude` (giriş).
+- Paketli SDK ikilisi yoksa/çalışmıyorsa (android-arm64 vb.) `lib/runner.js` sırayla yerel kurulumu (`~/.agent-office/claude-local`, `lib/claude-local.js`; `agent-office setup-claude`: önce en son sürüm, çalışmazsa düz JS 2.1.112) ve PATH'teki `claude`'u `pathToClaudeCodeExecutable` ile dener; `AGENT_OFFICE_CLAUDE` hep önceliklidir. Termux'ta en son sürüm için `scripts/termux-proot.sh` (Ubuntu/proot). Kullanıcıya: `agent-office doctor`, `agent-office claude` (giriş). Termux/proot'ta arka plan süreçleri ölebilir: `agent-office run` ön planda çalıştırır.
 
 ## Yapı
 - `server.js`: Express (yalnızca 127.0.0.1) + `/api/agents`.

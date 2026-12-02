@@ -39,16 +39,19 @@ Değişiklikler `~/.agent-office/agents.json` dosyasında saklanır (depodaki ko
 ## Ajanlara görev verme (gerçek alt agentlar)
 Bir robotu seçin, görevi yazın, **Başlat**'a basın. Sunucu o robot için Claude Agent SDK ile gerçek bir agent çalıştırır; adımlar canlı log olarak, sonuç robotun üstünde balon ve panelde görünür. Görevdeki robot masasında çalışır, mola vermez.
 
-**Android / Termux** (ve paketli Claude Code ikilisi çalışmayan diğer cihazlar): yeni Claude Code sürümleri yalnızca yerel (glibc/musl) ikili olarak gelir; Termux'ta "Native CLI binary … not found" ya da "native binary … failed to launch" hatası verir. Çözüm: Claude Code'un düz JavaScript olarak gelen son sürümü (**2.1.112**, Node 18+ ile çalışır) ofisin kendi klasörüne kurulur:
+**Android / Termux:** Claude Code'un yeni sürümleri yalnızca glibc/musl yerel ikilisi olarak gelir; Termux'un kendi ortamında çalışmaz ("Native CLI binary … not found" / "failed to launch"). İki yol var:
 
-```bash
-pkg install nodejs git ripgrep          # Termux
-git clone -b agent-office https://github.com/kedikodi16-ui/Minikada.git agent-office && cd agent-office
-./install.sh                            # Termux'u algılar ve uyumlu Claude Code'u otomatik kurar
-agent-office claude                     # açılan ekranda /login ile giriş yapın, sonra çıkın
-agent-office
-```
-Elle kurmak/denetlemek için: `agent-office setup-claude` ve `agent-office doctor`. Ofis önce paketli ikiliyi dener, çalışmazsa bu JS sürümünü, sonra PATH'teki `claude`'u (ya da `AGENT_OFFICE_CLAUDE=/yol/claude`). Not: bu eski bir sürüm olduğu için en yeni Claude Code özellikleri yoktur; ofisin kullandığı her şey (araç yetkileri, izin soruları, otomatik mod, iptal) bu ortamda 2.1.112 ile denendi ama **gerçek bir Android cihazda denenmedi**. Yine olmazsa `agent-office start --sim` ile simülasyonda kullanabilirsiniz.
+1. **En son sürüm (önerilen): Termux içinde Ubuntu (proot)** — Ubuntu glibc olduğu için Claude Code'un güncel sürümü çalışır:
+   ```bash
+   pkg install git
+   git clone -b agent-office https://github.com/kedikodi16-ui/Minikada.git agent-office && cd agent-office
+   bash scripts/termux-proot.sh          # Ubuntu + Node 22 + ofisi kurar, Termux'a `agent-office` kısayolu ekler
+   agent-office claude                   # /login ile giriş yapın
+   agent-office                          # bu terminal açık kalsın; tarayıcıda http://localhost:3000
+   ```
+2. **Termux'un kendi ortamı (daha hafif, eski sürüm):** `./install.sh` Termux'u algılar ve `agent-office setup-claude` ile önce en son sürümü dener; çalışmazsa düz JavaScript olarak gelen son sürümü (**2.1.112**, Node 18+) kurar. Yeni Claude Code özellikleri olmaz.
+
+`agent-office setup-claude [--latest|--js]` ve `agent-office doctor` ile kurulu sürümü yönetin/denetleyin; `agent-office setup-claude` tekrar çalıştırmak güncellemedir. Ofis önce paketli ikiliyi, çalışmazsa yerel kurulumu, sonra PATH'teki `claude`'u (ya da `AGENT_OFFICE_CLAUDE=/yol/claude`) dener. **Bu iki yol da gerçek bir Android cihazda denenmedi** (proot betiği ve Termux'a özgü adımlar bu ortamda çalıştırılamadı); x64 Linux'ta yedek zincir ve sürüm seçimi gerçek agentla denendi. Olmazsa `agent-office start --sim` ile simülasyonda kullanabilirsiniz.
 
 **Kimlik:** Claude Code'a giriş yaptıysanız (`claude`) başka bir şey gerekmez; yoksa `ANTHROPIC_API_KEY` tanımlayın. Giriş yoksa görev hata verir ve nedenini panelde yazar. Hiç gerçek agent çalıştırmadan denemek için: `agent-office start --sim`.
 

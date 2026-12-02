@@ -6,7 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { AGENTS } from '../public/agents-data.js'
 import { home, readOverrides, writeOverrides, sanitize } from '../lib/store.js'
-import { hasJsCli, jsCli, jsEnv, installJsCli, isAndroid, version, JS_VERSION } from '../lib/claude-js.js'
+import { localClaude, localEnv, installClaude, isAndroid, version, spawnArgs, JS_VERSION } from '../lib/claude-local.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const port = Number(process.env.PORT || 3000)
@@ -59,7 +59,14 @@ async function start({ open = true } = {}) {
   }
 }
 
-if (cmd === 'start' || cmd === 'open') await start({ open: !args.includes('--no-open') })
+if (cmd === 'run') {
+  // Ön planda çalıştır (Ctrl+C ile durur): Termux/proot gibi arka plan süreçlerinin ölebildiği yerler için
+  if (!fs.existsSync(path.join(root, 'node_modules/express'))) spawnSync('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], { cwd: root, stdio: 'inherit' })
+  if (await ping()) { console.log(`Agent Ofisi zaten çalışıyor: ${url}`); process.exit(0) }
+  console.log(`Agent Ofisi: ${url}  (durdurmak için Ctrl+C)`)
+  const r = spawnSync(process.execPath, [path.join(root, 'server.js')], { cwd: root, stdio: 'inherit', env: process.env })
+  process.exit(r.status ?? 0)
+} else if (cmd === 'start' || cmd === 'open') await start({ open: !args.includes('--no-open') })
 else if (cmd === 'status') { const s = await ping(); console.log(s ? `çalışıyor: ${url}${s.sim ? ' (simülasyon)' : ''}` : 'çalışmıyor') }
 else if (cmd === 'stop') {
   // Bayat pid dosyası başka bir süreci öldürmesin: ofis yanıt veriyor ve süreç gerçekten server.js olmalı
@@ -89,22 +96,28 @@ else if (cmd === 'stop') {
   const all = readOverrides(); delete all[a.id]; writeOverrides(all)
   console.log(`${a.id}: varsayılana döndü`)
 } else if (cmd === 'setup-claude') {
-  console.log(`Uyumlu Claude Code (${JS_VERSION}, düz JavaScript) kuruluyor → ${path.dirname(jsCli())}`)
-  if (!installJsCli()) { console.error('Kurulum başarısız (npm/ağ hatası)'); process.exit(1) }
-  console.log(`Kuruldu: ${version(jsCli()) ?? '?'}\nŞimdi giriş yapın:  agent-office claude   (açılan ekranda /login)`)
+  // agent-office setup-claude [--latest | --js]: varsayılan önce en son sürüm, çalışmazsa uyumlu JS sürümü
+  const mode = args.includes('--js') ? 'js' : args.includes('--latest') ? 'latest' : 'auto'
+  console.log(mode === 'js' ? `Uyumlu Claude Code ${JS_VERSION} (düz JavaScript) kuruluyor…` : 'Claude Code en son sürüm kuruluyor…')
+  const r = installClaude({ mode })
+  if (!r.ok) { console.error(r.note ?? 'Kurulum başarısız'); process.exit(1) }
+  if (r.note) console.log(r.note)
+  console.log(`Kuruldu: ${r.version} (${r.kind === 'js' ? 'JavaScript' : 'yerel ikili'})\nGiriş için:  agent-office claude   (açılan ekranda /login)`)
 } else if (cmd === 'claude') {
-  // Claude Code'u doğrudan çalıştır (giriş için). Yerel JS sürümü varsa onu, yoksa PATH'teki `claude`'u kullanır.
-  const useJs = hasJsCli()
-  const r = spawnSync(useJs ? process.execPath : 'claude', useJs ? [jsCli(), ...args] : args, { stdio: 'inherit', env: useJs ? jsEnv() : process.env })
+  // Claude Code'u doğrudan çalıştır (giriş için). Yerel kurulum varsa onu, yoksa PATH'teki `claude`'u kullanır.
+  const loc = localClaude()
+  const { cmd: c, args: a } = loc ? spawnArgs(loc.path, args) : { cmd: 'claude', args }
+  const r = spawnSync(c, a, { stdio: 'inherit', env: loc ? localEnv() : process.env })
   process.exit(r.status ?? 1)
 } else if (cmd === 'doctor') {
-  const sdkNative = fs.readdirSync(path.join(root, 'node_modules/@anthropic-ai')).some(d => d.startsWith('claude-agent-sdk-') )
+  const sdkNative = fs.readdirSync(path.join(root, 'node_modules/@anthropic-ai')).some(d => d.startsWith('claude-agent-sdk-'))
   const sys = spawnSync('claude', ['--version'], { encoding: 'utf8' })
+  const loc = localClaude()
   console.log(`platform: ${process.platform}/${process.arch}${isAndroid() ? ' (Android/Termux)' : ''}  node: ${process.version}`)
   console.log(`paketli SDK ikilisi: ${sdkNative ? 'var' : 'yok'}`)
   console.log(`sistemdeki claude: ${sys.status === 0 ? String(sys.stdout).trim() : 'yok ya da çalışmıyor'}`)
-  console.log(`yerel JS Claude Code: ${hasJsCli() ? (version(jsCli()) ?? 'kurulu ama çalışmıyor') : 'kurulu değil (agent-office setup-claude)'}`)
-  if (!sdkNative && !hasJsCli() && sys.status !== 0) console.log('→ Gerçek agent için: agent-office setup-claude  (sonra: agent-office claude → /login)')
+  console.log(`yerel Claude Code: ${loc ? `${version(loc.path) ?? 'kurulu ama çalışmıyor'} (${loc.kind === 'js' ? 'JavaScript' : 'yerel ikili'})` : 'kurulu değil (agent-office setup-claude)'}`)
+  if (!sdkNative && !loc && sys.status !== 0) console.log('→ Gerçek agent için: agent-office setup-claude  (sonra: agent-office claude → /login)')
 } else {
-  console.log('kullanım: agent-office [start|stop|status|list|rename <id|ad> "<ad>" ["<rol>"]|reset <id|ad>|setup-claude|claude|doctor]')
+  console.log('kullanım: agent-office [start|run|stop|status|list|rename <id|ad> "<ad>" ["<rol>"]|reset <id|ad>|setup-claude [--latest|--js]|claude|doctor]')
 }

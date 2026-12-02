@@ -17,8 +17,8 @@ else
 fi
 
 if [ "$(uname -o 2>/dev/null)" = "Android" ] || [ -n "${TERMUX_VERSION:-}" ]; then
-  echo "→ Android/Termux algılandı: uyumlu Claude Code (düz JavaScript sürümü) kuruluyor"
-  if node bin/agent-office.js setup-claude; then echo "  giriş için: agent-office claude   (açılan ekranda /login)"; else echo "  kurulamadı; sonra elle deneyin: agent-office setup-claude"; fi
+  echo "→ Android/Termux algılandı: Claude Code kuruluyor (önce en son sürüm, çalışmazsa uyumlu sürüm)"
+  if node bin/agent-office.js setup-claude; then :; else echo "  kurulamadı; sonra elle deneyin: agent-office setup-claude"; fi
   command -v rg >/dev/null 2>&1 || echo "  ipucu: Grep aracı için  pkg install ripgrep"
 fi
 
