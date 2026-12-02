@@ -4,6 +4,7 @@ import { FLOOR, ROOMS, SEATS, ENTRANCE } from './layout.js'
 import { buildBuilding } from './building.js'
 import { AGENTS, ROLES, saveAgent } from './agents.js'
 import { initRoles } from './roles.js'
+import { initAddAgent } from './addagent.js'
 import { createWalk } from './walk.js'
 import * as M from './models.js'
 import { createLife } from './life.js'
@@ -147,6 +148,15 @@ $('c-edit').addEventListener('click', () => {
   $('f-name').select()
 })
 $('f-cancel').addEventListener('click', () => { form.hidden = true })
+$('f-del').addEventListener('click', async () => {
+  if (!selectedId) return
+  const a = byId[selectedId]
+  if (a.main) { alert('Ana agent (Şef) silinemez'); return }
+  if (!confirm(`${a.name} silinsin mi? Masası boşalır.`)) return
+  const r = await fetch(`/api/roster/${encodeURIComponent(a.id)}`, { method: 'DELETE' })
+  if (!r.ok) { alert('Silinemedi: ' + ((await r.json().catch(() => ({}))).error ?? r.status)); return }
+  location.href = '/'
+})
 form.addEventListener('submit', async e => {
   e.preventDefault()
   const name = $('f-name').value.trim(), roleId = $('f-role').value
@@ -166,6 +176,7 @@ form.addEventListener('submit', async e => {
 })
 
 initRoles({ $ })
+initAddAgent({ $, ROLES })
 
 // liste
 {
@@ -331,3 +342,6 @@ if (new URLSearchParams(location.search).has('demo')) {
 }
 window.__office = { select, home, walk, setStatus, robots, camera, controls, AGENTS, life, env, renderer, scene, mergeInfo }
 document.body.dataset.ready = '1'
+
+// Yeni eklenen ajanı seç (/?new=kimlik)
+{ const nw = new URLSearchParams(location.search).get('new'); if (nw && robots.has(nw)) setTimeout(() => select(nw), 300) }

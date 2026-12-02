@@ -53,7 +53,8 @@
   .fld input { border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; font-size:13px; color:var(--ink); }
   #list li.attn::after { content:'●'; color:#e0a100; margin-left:6px; font-size:10px; }
   .hint-box { background:#eef3ff; border:1px solid #cfdcff; border-radius:8px; padding:6px 9px; margin-top:8px; color:#3b4f86; }
-  #roles-modal { position:fixed; inset:0; background:rgba(20,26,40,.45); display:grid; place-items:center; z-index:50; padding:16px; }
+  #roles-modal, #add-modal { position:fixed; inset:0; background:rgba(20,26,40,.45); display:grid; place-items:center; z-index:50; padding:16px; }
+  #add-modal .dlg { width:min(420px,100%); }
   .dlg { background:#fff; border-radius:16px; width:min(820px,100%); max-height:90vh; overflow:auto; padding:16px 18px; box-shadow:0 20px 60px rgba(0,0,0,.3); }
   .dlg-head { display:flex; align-items:center; justify-content:space-between; }
   .dlg-head h2 { margin:0; font-size:18px; }
@@ -117,7 +118,7 @@
 <div id="app">
   <div id="stage">
     <canvas id="scene"></canvas>
-    <div class="hud"><h1>Agent Ofisi</h1><button id="home">Genel görünüm</button><button id="walk-btn" title="Ofise girip gez (birinci şahıs)">🚶 Gez</button><button id="roles-btn" title="Rolleri ve talimatlarını düzenle">🎭 Roller</button><button id="light" title="Işık modu">🌓 Oto</button><select id="quality" title="Grafik kalitesi"></select><div id="clock"><b id="clock-t">09:00</b><span id="clock-p">Sabah mesaisi</span></div><span id="mode-chip" data-mode="off"></span></div>
+    <div class="hud"><h1>Agent Ofisi</h1><button id="home">Genel görünüm</button><button id="walk-btn" title="Ofise girip gez (birinci şahıs)">🚶 Gez</button><button id="roles-btn" title="Rolleri ve talimatlarını düzenle">🎭 Roller</button><button id="add-btn" title="Yeni ajan ekle">➕ Ajan</button><button id="light" title="Işık modu">🌓 Oto</button><select id="quality" title="Grafik kalitesi"></select><div id="clock"><b id="clock-t">09:00</b><span id="clock-p">Sabah mesaisi</span></div><span id="mode-chip" data-mode="off"></span></div>
     <div id="walk-hud" hidden><div class="cross"></div><div id="walk-hint" hidden></div><div class="walk-help">WASD yürü · Shift koş · fare ya da ←/→ ile bak (ekrana tıkla: fareyi kilitle) · E / tık: ajanla konuş · Esc: çık</div><div id="walk-stick" hidden><div id="walk-knob"></div></div></div>
     <div class="hint">Sürükle: döndür · Tekerlek: yakınlaş · Sağ tuş: kaydır · Bir robota tıkla</div>
   </div>
@@ -130,7 +131,7 @@
           <label>Ad<input id="f-name" maxlength="20" autocomplete="off"></label>
           <label>Rol<select id="f-role"></select></label>
           <div class="note">Rolün talimatı <b>Roller</b> menüsünden düzenlenir; bu rolü taşıyan her ajan o kuralları izler.</div>
-          <div class="row"><button type="submit" class="go on">Kaydet</button><button type="button" id="f-cancel" class="ghost">Vazgeç</button></div>
+          <div class="row"><button type="submit" class="go on">Kaydet</button><button type="button" id="f-cancel" class="ghost">Vazgeç</button><button type="button" id="f-del" class="ghost" style="margin-left:auto;color:#c0392b">Ajanı sil</button></div>
         </form>
         <div class="meta"><span>Oda</span><span id="c-room"></span><span>Model</span><span id="c-model"></span><span>Durum</span><span><i id="c-dot"></i><span id="c-status"></span></span></div>
         <div id="role-hint" class="note hint-box" hidden></div>
@@ -155,6 +156,17 @@
     </div>
     <ul id="list"></ul>
   </aside>
+</div>
+<div id="add-modal" hidden>
+  <div class="dlg">
+    <div class="dlg-head"><h2>Yeni ajan</h2><button id="add-close" class="ic" aria-label="Kapat">✕</button></div>
+    <p class="note" id="add-note"></p>
+    <div class="dlg-form">
+      <label>Ad (boşsa otomatik)<input id="add-name" maxlength="20" autocomplete="off"></label>
+      <label>Rol<select id="add-role"></select></label>
+      <div class="row"><button id="add-go" class="go on" type="button">Ekle</button><button id="add-cancel" class="ghost" type="button">Vazgeç</button><span id="add-msg" class="note"></span></div>
+    </div>
+  </div>
 </div>
 <div id="roles-modal" hidden>
   <div class="dlg">

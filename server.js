@@ -4,14 +4,16 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
 import { AGENTS } from './public/agents-data.js'
-import { readOverrides, writeOverrides, sanitize, readRoles, readRoleFileMap, writeRoleFile, sanitizeRole, isRoleId, roleById } from './lib/store.js'
+import { applyRoster, addRecord, freeDesk, nextId, pickName, pickColor } from './public/roster.js'
+import { readOverrides, writeOverrides, sanitize, readRoles, readRoleFileMap, writeRoleFile, sanitizeRole, isRoleId, roleById, readRoster, writeRoster, cleanName } from './lib/store.js'
 import { createRunner } from './lib/runner.js'
 import { buildId } from './lib/build.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const port = Number(process.env.PORT || 3000)
 const host = process.env.HOST || '127.0.0.1' // yalnızca bu bilgisayardan erişilir
-const ids = new Set(AGENTS.map(a => a.id))
+const hasAgent = id => AGENTS.some(a => a.id === id)
+applyRoster(readRoster(), id => roleById(id))
 const sim = process.env.AGENT_OFFICE_SIM === '1'
 const BUILD = buildId()
 
@@ -33,7 +35,7 @@ app.get('/api/ping', (_req, res) => res.json({ ok: true, app: 'agent-office', si
 // Ajan adları/rolleri/yetkileri: varsayılanların üstüne yazılan değişiklikler
 app.get('/api/agents', (_req, res) => res.json(readOverrides()))
 app.put('/api/agents/:id', (req, res) => {
-  if (!ids.has(req.params.id)) return res.status(404).json({ error: 'bilinmeyen ajan' })
+  if (!hasAgent(req.params.id)) return res.status(404).json({ error: 'bilinmeyen ajan' })
   if (runner.snapshot()[req.params.id]?.state === 'working') return res.status(409).json({ error: 'ajan çalışırken ayar değişmez' })
   const patch = sanitize(req.body)
   if (!Object.keys(patch).length) return res.status(400).json({ error: 'ad, rol veya yetki gerekli' })
@@ -48,6 +50,31 @@ app.delete('/api/agents/:id', (req, res) => {
   const all = readOverrides()
   delete all[req.params.id]
   writeOverrides(all)
+  res.json({ ok: true })
+})
+
+// Ajan listesi: ekle / sil (sınır yalnızca boş koltuk sayısı)
+app.get('/api/roster', (_req, res) => res.json(readRoster()))
+app.post('/api/roster', (req, res) => {
+  const role = roleById(req.body?.roleId)
+  if (!role || role.main || !['research', 'dev', 'writing', 'review'].includes(role.zone)) return res.status(400).json({ error: 'geçerli bir rol seçin' })
+  const room = role.zone, desk = freeDesk(room)
+  if (desk === null) return res.status(409).json({ error: 'ofiste boş masa kalmadı' })
+  const rec = { id: nextId(room), name: cleanName(req.body?.name) || pickName(), roleId: role.id, room, desk, color: pickColor(room) }
+  if (!addRecord(rec, role)) return res.status(409).json({ error: 'koltuk ayrılamadı' })
+  const r = readRoster(); r.added.push(rec); writeRoster(r)
+  res.json(rec)
+})
+app.delete('/api/roster/:id', (req, res) => {
+  const a = AGENTS.find(x => x.id === req.params.id)
+  if (!a) return res.status(404).json({ error: 'bilinmeyen ajan' })
+  if (a.main) return res.status(400).json({ error: 'Ana agent (Şef) silinemez' })
+  if (runner.snapshot()[a.id]?.state === 'working') return res.status(409).json({ error: 'ajan çalışırken silinemez' })
+  AGENTS.splice(AGENTS.indexOf(a), 1)
+  const r = readRoster()
+  if (a.added) r.added = r.added.filter(x => x.id !== a.id); else r.removed = [...new Set([...r.removed, a.id])]
+  writeRoster(r)
+  const o = readOverrides(); if (o[a.id]) { delete o[a.id]; writeOverrides(o) }
   res.json({ ok: true })
 })
 
@@ -97,7 +124,7 @@ wss.on('connection', ws => {
   ws.on('message', async raw => {
     let m
     try { m = JSON.parse(String(raw)) } catch { return }
-    if (!m || typeof m !== 'object' || !ids.has(m.agentId)) return
+    if (!m || typeof m !== 'object' || !hasAgent(m.agentId)) return
     const reply = o => ws.readyState === 1 && ws.send(JSON.stringify({ ...o, agentId: m.agentId }))
     if (m.type === 'task') { const r = await runner.start(m.agentId, m.text); if (r.error) reply({ type: 'error', text: r.error }) }
     else if (m.type === 'cancel') runner.cancel(m.agentId)

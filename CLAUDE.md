@@ -24,6 +24,10 @@
 - `public/agents-data.js`: `exec-1` (Şef, `main: true`, `MAIN_ID`) ana agent; diğer 23 robot alt agent. `MODELS`: '', inherit, sonnet, opus, haiku.
 - Ana agente gelen görev `lib/runner.js` `buildOrchestra()` ile alt agent tanımlarını (`options.agents`: kendi rolü, araçları, modeli) SDK'ya verir; `Agent`/`Task` çağrıları `beginDelegation/endDelegation` ile alt robotun durumuna yansır; yetki **PreToolUse hook'u** ile (CLI kuralları ve 'auto' sınıflandırıcıdan önce; `off` → deny, `ask` → canUseTool'a düşer; Agent/Task çağrılarında `model` silinir, `run_in_background=false` verilir, ofis dışı `subagent_type` reddedilir) ve `canUseTool(..., { agentID })` ile çağıran ajanın `perms`'ine göre verilir (`allowedTools` orkestratör modunda boş: alt agentların 'sor' ayarı delinmesin). Simülasyon: `runSimMain`.
 
+## Ajan ekleme / silme (sınır yok)
+- HUD'da ➕ Ajan: ad + rol seç → `POST /api/roster`; ajan rolünün bölümünde boş masaya oturur (sınır yalnızca boş koltuk sayısı; plan 69 koltuk). Kartta ✎ → Ajanı sil (`DELETE /api/roster/:id`; Şef silinemez, çalışan ajan silinemez).
+- Kayıt `~/.agent-office/roster.json` ({added, removed}); ortak mantık `public/roster.js` (sunucu ve tarayıcı aynı kodu çalıştırır; `SEATS.spare` koltukları bölüme taşır).
+
 ## Roller
 - `agents-data.js` `DEFAULT_ROLES`; kullanıcı rolleri/değişiklikleri `~/.agent-office/roles.json` (`lib/store.js` `readRoles/roleOfAgent`); API `/api/roles`. Rolün `instructions` metni `lib/runner.js`'te ajanın sistem istemine (tek ajan, alt agent tanımı, Şef) eklenir. Ajanın rolü agents.json `roleId`. UI: `public/roles.js` (modal), kartta rol seçici.
 

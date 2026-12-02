@@ -84,3 +84,6 @@ HUD'daki **🚶 Gez** düğmesiyle ofise birinci şahıs girersin: WASD/ok tuşl
 
 ## Windows
 PowerShell: `git clone https://github.com/kedikodi16-ui/Minikada.git agent-office; cd agent-office; powershell -ExecutionPolicy Bypass -File .\install.ps1`, sonra `agent-office` (ya da `node bin\agent-office.js`) ve `http://localhost:3000`. Node 18+ gerekir. Windows'ta henüz denenmedi; sorun olursa `agent-office doctor` çıktısıyla bildirin. Alternatif: WSL ya da Git Bash'te `./install.sh`.
+
+## Ajan ekleme
+HUD'daki **➕ Ajan** ile ad ve rol seçerek ajan eklenir (24 sınırı yok; planda 69 koltuk var, boş masa kaldıkça eklenir). Silmek için ajanı seç → ✎ → **Ajanı sil**. Şef (ana agent) silinemez. Liste `~/.agent-office/roster.json` içinde saklanır.
