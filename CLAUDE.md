@@ -18,6 +18,8 @@
 - Yetkiler ajan başına `~/.agent-office/agents.json` içinde `perms` (araç: off|ask|allow, cwd, model). Varsayılanlar `public/agents-data.js` (`DEFAULT_PERMS`).
 - Sunucu Origin/Host kontrolü yapar; `PUT /api/agents/:id` ve WebSocket yalnızca localhost kaynaklıdır. Bunu gevşetme.
 
+- Paketli SDK ikilisi yoksa (android-arm64 vb.) `lib/runner.js` PATH'teki `claude`'u (ya da `AGENT_OFFICE_CLAUDE`) `pathToClaudeCodeExecutable` ile kullanır.
+
 ## Yapı
 - `server.js`: Express (yalnızca 127.0.0.1) + `/api/agents`.
 - `bin/agent-office.js`: start/stop/status/list/rename/reset.

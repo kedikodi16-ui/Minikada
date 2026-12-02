@@ -39,6 +39,8 @@ Değişiklikler `~/.agent-office/agents.json` dosyasında saklanır (depodaki ko
 ## Ajanlara görev verme (gerçek alt agentlar)
 Bir robotu seçin, görevi yazın, **Başlat**'a basın. Sunucu o robot için Claude Agent SDK ile gerçek bir agent çalıştırır; adımlar canlı log olarak, sonuç robotun üstünde balon ve panelde görünür. Görevdeki robot masasında çalışır, mola vermez.
 
+**Paketli ikili yoksa (ör. Android/Termux, bazı ARM/Alpine cihazlar):** SDK'nın kendi Claude Code ikilisi o platform için yoktur ("Native CLI binary for … not found"). Ofis bu durumda sisteminizde kurulu `claude` komutunu (PATH'te) otomatik kullanır. Yoksa önce Claude Code'u kurun (`npm install -g @anthropic-ai/claude-code`) ya da yolunu verin: `AGENT_OFFICE_CLAUDE=/yol/claude agent-office start`. Hiçbiri olmazsa görev, nedenini yazan bir hata verir; `agent-office start --sim` ile yine de ofisi denersiniz.
+
 **Kimlik:** Claude Code'a giriş yaptıysanız (`claude`) başka bir şey gerekmez; yoksa `ANTHROPIC_API_KEY` tanımlayın. Giriş yoksa görev hata verir ve nedenini panelde yazar. Hiç gerçek agent çalıştırmadan denemek için: `agent-office start --sim`.
 
 **Yetkiler (normal alt agentlar gibi, her ajan için ayrı):** robot seçili iken panelde **Yetkiler**:
