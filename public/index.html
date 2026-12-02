@@ -14,6 +14,7 @@
   #scene { width:100%; height:100%; display:block; cursor:grab; }
   .hud { position:absolute; left:16px; top:14px; display:flex; gap:10px; align-items:center; }
   .hud h1 { margin:0; font-size:18px; letter-spacing:.2px; }
+  #roles-btn { white-space:nowrap; }
   .hud select { border:1px solid var(--line); background:#fff; border-radius:10px; padding:7px 8px; font:inherit; font-size:13px; }
   .hud button { border:1px solid var(--line); background:#fff; border-radius:10px; padding:7px 12px; font:inherit; font-size:13px; cursor:pointer; }
   #clock { display:flex; flex-direction:column; align-items:flex-start; background:#fff; border:1px solid var(--line); border-radius:10px; padding:4px 12px; line-height:1.15; }
@@ -51,6 +52,22 @@
   .fld input { border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; font-size:13px; color:var(--ink); }
   #list li.attn::after { content:'●'; color:#e0a100; margin-left:6px; font-size:10px; }
   .hint-box { background:#eef3ff; border:1px solid #cfdcff; border-radius:8px; padding:6px 9px; margin-top:8px; color:#3b4f86; }
+  #roles-modal { position:fixed; inset:0; background:rgba(20,26,40,.45); display:grid; place-items:center; z-index:50; padding:16px; }
+  .dlg { background:#fff; border-radius:16px; width:min(820px,100%); max-height:90vh; overflow:auto; padding:16px 18px; box-shadow:0 20px 60px rgba(0,0,0,.3); }
+  .dlg-head { display:flex; align-items:center; justify-content:space-between; }
+  .dlg-head h2 { margin:0; font-size:18px; }
+  .dlg-body { display:grid; grid-template-columns:230px 1fr; gap:16px; margin-top:8px; }
+  #roles-list { list-style:none; margin:0; padding:0; max-height:52vh; overflow:auto; }
+  #roles-list li { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; cursor:pointer; font-size:14px; }
+  #roles-list li:hover { background:#f2f6fd; } #roles-list li.on { background:#e6eeff; }
+  #roles-list li i { margin-left:auto; font-style:normal; color:var(--mute); font-size:12px; }
+  .dlg-form { display:grid; gap:10px; align-content:start; }
+  .dlg-form label { display:grid; gap:3px; font-size:12px; color:var(--mute); }
+  .dlg-form input, .dlg-form select, .dlg-form textarea { border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; font-size:14px; color:var(--ink); background:#fff; resize:vertical; }
+  .dlg-form .two { display:grid; grid-template-columns:90px 1fr; gap:10px; }
+  .dlg-form .row { display:flex; gap:8px; align-items:center; }
+  .dlg-form .go { margin:0; opacity:1; padding:9px 16px; width:auto; cursor:pointer; }
+  @media (max-width:700px) { .dlg-body { grid-template-columns:1fr; } }
   .hint { position:absolute; left:16px; bottom:12px; font-size:12px; color:var(--mute); background:rgba(255,255,255,.75); padding:6px 10px; border-radius:8px; }
   aside { background:#fff; border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
   #card { padding:16px; border-bottom:1px solid var(--line); }
@@ -91,7 +108,7 @@
 <div id="app">
   <div id="stage">
     <canvas id="scene"></canvas>
-    <div class="hud"><h1>Agent Ofisi</h1><button id="home">Genel görünüm</button><button id="light" title="Işık modu">🌓 Oto</button><select id="quality" title="Grafik kalitesi"></select><div id="clock"><b id="clock-t">09:00</b><span id="clock-p">Sabah mesaisi</span></div><span id="mode-chip" data-mode="off"></span></div>
+    <div class="hud"><h1>Agent Ofisi</h1><button id="home">Genel görünüm</button><button id="roles-btn" title="Rolleri ve talimatlarını düzenle">🎭 Roller</button><button id="light" title="Işık modu">🌓 Oto</button><select id="quality" title="Grafik kalitesi"></select><div id="clock"><b id="clock-t">09:00</b><span id="clock-p">Sabah mesaisi</span></div><span id="mode-chip" data-mode="off"></span></div>
     <div class="hint">Sürükle: döndür · Tekerlek: yakınlaş · Sağ tuş: kaydır · Bir robota tıkla</div>
   </div>
   <aside>
@@ -101,7 +118,8 @@
         <div class="who"><div id="c-avatar"></div><div class="grow"><div id="c-name"></div><div id="c-role"></div></div><button id="c-edit" class="ic" title="Adı değiştir" aria-label="Adı değiştir">✎</button></div>
         <form id="c-form" hidden>
           <label>Ad<input id="f-name" maxlength="20" autocomplete="off"></label>
-          <label>Rol<input id="f-role" maxlength="28" autocomplete="off"></label>
+          <label>Rol<select id="f-role"></select></label>
+          <div class="note">Rolün talimatı <b>Roller</b> menüsünden düzenlenir; bu rolü taşıyan her ajan o kuralları izler.</div>
           <div class="row"><button type="submit" class="go on">Kaydet</button><button type="button" id="f-cancel" class="ghost">Vazgeç</button></div>
         </form>
         <div class="meta"><span>Oda</span><span id="c-room"></span><span>Model</span><span id="c-model"></span><span>Durum</span><span><i id="c-dot"></i><span id="c-status"></span></span></div>
@@ -127,6 +145,21 @@
     </div>
     <ul id="list"></ul>
   </aside>
+</div>
+<div id="roles-modal" hidden>
+  <div class="dlg">
+    <div class="dlg-head"><h2>Roller</h2><button id="roles-close" class="ic" aria-label="Kapat">✕</button></div>
+    <p class="note">Bir ajana rol seçtiğinizde, rolün talimatı o ajanın <b>her görevinde</b> geçerli olur. Örnek: <i>Modelci</i> rolüne "3D model için her zaman Blender kullan" yazın.</p>
+    <div class="dlg-body">
+      <ul id="roles-list"></ul>
+      <div class="dlg-form">
+        <label>Ad<input id="rl-name" maxlength="24" autocomplete="off"></label>
+        <div class="two"><label>Simge<input id="rl-icon" maxlength="8" autocomplete="off"></label><label>Bölüm (yeni ajanın masası)<select id="rl-zone"></select></label></div>
+        <label>Talimat (rolün ne yaptığı ve nasıl çalıştığı)<textarea id="rl-instr" rows="9" maxlength="2000" placeholder="ör. 3D modelleme işlerinde her zaman Blender kullan (komut satırından: blender -b ...). Çıktıyı .blend ve .glb olarak kaydet."></textarea></label>
+        <div class="row"><button id="rl-save" class="go on" type="button">Kaydet</button><button id="rl-del" class="ghost" type="button">Sil</button><span id="rl-msg" class="note"></span></div>
+      </div>
+    </div>
+  </div>
 </div>
 <script type="importmap">
 { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }

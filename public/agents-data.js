@@ -1,5 +1,15 @@
 // 24 agent (1 ana agent + 23 alt agent): isim, rol, renk, oda. Masa sırası layout.js'deki DESKS ile aynıdır.
-const R = { research: ['Araştırmacı', '🔍'], dev: ['Yazılımcı', '💻'], writing: ['Yazar', '✍️'], review: ['Denetçi', '🛡️'] }
+// ---- roller: ajanlar bir rol seçer; rolün talimatı (ör. "modelci: Blender kullan") o rolü taşıyan her ajanın sistem istemine eklenir ----
+export const ROLE_ZONES = ['research', 'dev', 'writing', 'review'] // yeni ajanın oturacağı bölüm
+export const DEFAULT_ROLES = [
+  { id: 'arastirmaci', name: 'Araştırmacı', icon: '🔍', zone: 'research', instructions: 'Bilgi toplar, kaynakları karşılaştırır ve bulguları kaynak göstererek özetler. Emin olmadığın yerleri açıkça belirt.' },
+  { id: 'yazilimci', name: 'Yazılımcı', icon: '💻', zone: 'dev', instructions: 'Kod yazar, hata ayıklar ve değişiklikleri test eder. Küçük, güvenli adımlarla ilerle; ne yaptığını kısaca açıkla.' },
+  { id: 'yazar', name: 'Yazar', icon: '✍️', zone: 'writing', instructions: 'Metin, doküman ve özet yazar. Açık, akıcı ve doğru bir dil kullan.' },
+  { id: 'denetci', name: 'Denetçi', icon: '🛡️', zone: 'review', instructions: 'Çıktıları denetler; hataları, riskleri ve eksikleri bulup kanıtıyla raporlar.' },
+  { id: 'ana-agent', name: 'Ana Agent', icon: '👔', zone: 'exec', main: true, instructions: 'İşi parçalara ayırır, uygun alt agentlara devreder ve sonuçları birleştirir.' },
+]
+const ROLE_OF_ZONE = { research: 'arastirmaci', dev: 'yazilimci', writing: 'yazar', review: 'denetci', exec: 'ana-agent' }
+const R = Object.fromEntries(Object.keys(ROLE_OF_ZONE).map(z => { const r = DEFAULT_ROLES.find(x => x.id === ROLE_OF_ZONE[z]); return [z, [r.name, r.icon, r.id]] }))
 
 const spec = [
   ['research', ['Atlas', 'Mercek', 'Pusula', 'Kâşif', 'Rehber', 'Sonar', 'Radar', 'Fener'], [0x4aa8ff, 0x3b8fe6, 0x5fc0ff, 0x2f7fd0, 0x6fb7f5, 0x3aa0d8, 0x4d9be0, 0x7ac3ff]],
@@ -10,10 +20,10 @@ const spec = [
 
 export const AGENTS = []
 for (const [room, names, colors] of spec) {
-  names.forEach((name, i) => AGENTS.push({ id: `${room}-${i + 1}`, name, role: R[room][0], icon: R[room][1], room, color: colors[i], desk: i }))
+  names.forEach((name, i) => AGENTS.push({ id: `${room}-${i + 1}`, name, role: R[room][0], icon: R[room][1], roleId: R[room][2], room, color: colors[i], desk: i }))
 }
 // Ana agent (orkestratör): görevi alt agentlara dağıtır. Eski Şef + Koordinatör tek robotta birleşti.
-AGENTS.push({ id: 'exec-1', name: 'Şef', role: 'Ana Agent', icon: '👔', room: 'exec', color: 0xff6b6b, desk: 0, main: true })
+AGENTS.push({ id: 'exec-1', name: 'Şef', role: 'Ana Agent', icon: '👔', roleId: 'ana-agent', room: 'exec', color: 0xff6b6b, desk: 0, main: true })
 export const MAIN_ID = 'exec-1'
 
 // ---- yetkiler (normal alt agentlardaki gibi: araç başına Kapalı / Sor / İzinli) ----

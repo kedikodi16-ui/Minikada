@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
 import { AGENTS } from './public/agents-data.js'
-import { readOverrides, writeOverrides, sanitize } from './lib/store.js'
+import { readOverrides, writeOverrides, sanitize, readRoles, readRoleFileMap, writeRoleFile, sanitizeRole, isRoleId, roleById } from './lib/store.js'
 import { createRunner } from './lib/runner.js'
 import { buildId } from './lib/build.js'
 
@@ -37,6 +37,8 @@ app.put('/api/agents/:id', (req, res) => {
   if (runner.snapshot()[req.params.id]?.state === 'working') return res.status(409).json({ error: 'ajan çalışırken ayar değişmez' })
   const patch = sanitize(req.body)
   if (!Object.keys(patch).length) return res.status(400).json({ error: 'ad, rol veya yetki gerekli' })
+  if (patch.roleId && !roleById(patch.roleId)) return res.status(400).json({ error: 'bilinmeyen rol' })
+  if (patch.roleId === 'ana-agent' && req.params.id !== 'exec-1') return res.status(400).json({ error: 'Ana Agent rolü yalnızca Şef içindir' })
   const all = readOverrides()
   all[req.params.id] = { ...all[req.params.id], ...patch }
   writeOverrides(all)
@@ -46,6 +48,32 @@ app.delete('/api/agents/:id', (req, res) => {
   const all = readOverrides()
   delete all[req.params.id]
   writeOverrides(all)
+  res.json({ ok: true })
+})
+
+// Roller: ajanların rol seçeneği ve rolün talimatı
+const roleUse = id => AGENTS.filter(a => (readOverrides()[a.id]?.roleId ?? a.roleId) === id).length
+app.get('/api/roles', (_req, res) => res.json(readRoles().map(r => ({ ...r, agents: roleUse(r.id) }))))
+app.put('/api/roles/:id', (req, res) => {
+  const id = req.params.id
+  if (!isRoleId(id)) return res.status(400).json({ error: 'geçersiz rol kimliği' })
+  const patch = sanitizeRole(req.body)
+  const exists = roleById(id)
+  if (!exists && !patch.name) return res.status(400).json({ error: 'yeni rol için ad gerekli' })
+  if (exists?.main) delete patch.zone
+  const file = readRoleFileMap()
+  file[id] = { ...file[id], ...patch }
+  writeRoleFile(file)
+  res.json(roleById(id))
+})
+app.delete('/api/roles/:id', (req, res) => {
+  const id = req.params.id
+  const r = roleById(id)
+  if (!r) return res.status(404).json({ error: 'rol yok' })
+  if (!r.builtin && roleUse(id)) return res.status(409).json({ error: `${roleUse(id)} ajan bu rolü kullanıyor; önce onların rolünü değiştirin` })
+  const file = readRoleFileMap()
+  delete file[id]
+  writeRoleFile(file) // varsayılan rolde: değişiklikler sıfırlanır; özel rolde: silinir
   res.json({ ok: true })
 })
 

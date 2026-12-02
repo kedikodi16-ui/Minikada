@@ -36,6 +36,9 @@ Değişiklikler `~/.agent-office/agents.json` dosyasında saklanır (depodaki ko
 ## Dosyalar
 `server.js` (Express + /api/agents) · `bin/agent-office.js` (komut) · `public/` (Three.js: `layout.js` kat planı, `models.js` modeller, `nav.js` yürüme grafiği, `life.js` mola davranışı, `office.js` sahne).
 
+## Roller
+Ajanlara bir **rol** seçilir (kart → ✎ → Rol). Rolün **talimatı** o rolü taşıyan her ajanın her görevinde geçerlidir. HUD'daki **🎭 Roller** menüsünden rol ekleyin/düzenleyin; örnek: *Modelci* rolüne "3D modelleme işlerinde her zaman Blender kullan" yazın, bu rolü seçilen her ajan öyle çalışır. Roller `~/.agent-office/roles.json` içinde saklanır; varsayılan roller (Araştırmacı, Yazılımcı, Yazar, Denetçi, Ana Agent) düzenlenebilir ve "Varsayılana sıfırla" ile geri alınır. Bir ajan tarafından kullanılan rol silinemez. Ana agent (Şef) her zaman Ana Agent rolündedir.
+
 ## Ana agent (Şef) ve alt agentlar
 **Şef** ana agenttır (orkestratör): ona bir görev verince 23 alt agent arasından uygun olanlara iş devreder (Claude'un gerçek alt agent mekanizması), sonuçları birleştirir. Devredilen robot masasında "çalışıyor" olur, kendi log'unu ve sonucunu gösterir; panelde "Ana agent tarafından görevlendirildi" yazar. Alt agentlara doğrudan da görev verebilirsiniz.
 - **Her alt agentın kendi modeli, yetkisi ve izin soruları vardır** (robotu seçin → **Yetkiler**). Model: *Varsayılan / Ana agent ile aynı / Sonnet / Opus / Haiku*. Ana agent görev devrettiğinde alt agentın gerçekten kullandığı model onun log'unda ilk satır olarak görünür (`model: …`); ana agent modeli ezemez.

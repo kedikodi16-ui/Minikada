@@ -1,6 +1,6 @@
 // Ajan listesi: varsayılanlar (agents-data.js) + kullanıcının verdiği ad/rol değişiklikleri.
 // Değişiklikler sunucuda ~/.agent-office/agents.json içinde saklanır; sunucu yoksa tarayıcıda (localStorage).
-import { AGENTS, DEFAULT_PERMS } from './agents-data.js'
+import { AGENTS, DEFAULT_PERMS, DEFAULT_ROLES } from './agents-data.js'
 
 const LS = 'agent-office:agents'
 const lsRead = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') } catch { return {} } }
@@ -21,11 +21,16 @@ export function applyOverride(id, patch) {
   if (patch.name) a.name = plain(patch.name).slice(0, 20) || a.name
   if (patch.role) a.role = plain(patch.role).slice(0, 28) || a.role
   if (patch.perms) a.perms = patch.perms
+  if (patch.roleId) { a.roleId = patch.roleId; const r = ROLES.find(x => x.id === patch.roleId); if (r) { a.role = r.name; a.icon = r.icon } }
   return a
 }
 
 for (const a of AGENTS) a.perms = structuredClone(DEFAULT_PERMS)
+// Roller (sunucudan; yoksa varsayılanlar)
+export let ROLES = DEFAULT_ROLES.map(r => ({ ...r, builtin: true }))
+try { const r = await fetch('/api/roles', { signal: AbortSignal.timeout(1500) }); if (r.ok) ROLES = await r.json() } catch {}
 const saved = await loadOverrides()
+for (const ag of AGENTS) { const r = ROLES.find(x => x.id === ag.roleId); if (r) { ag.role = r.name; ag.icon = r.icon } }
 for (const [id, patch] of Object.entries(saved)) applyOverride(id, patch)
 
 // Yeni ad/rolü kaydet (sunucu varsa orada, yoksa tarayıcıda)

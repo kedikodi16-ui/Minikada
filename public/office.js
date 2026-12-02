@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { FLOOR, ROOMS, DESKS, TERRACE } from './layout.js'
 import { buildBuilding } from './building.js'
-import { AGENTS, saveAgent } from './agents.js'
+import { AGENTS, ROLES, saveAgent } from './agents.js'
+import { initRoles } from './roles.js'
 import * as M from './models.js'
 import { createLife } from './life.js'
 import { createTasks } from './tasks.js'
@@ -136,7 +137,9 @@ $('c-edit').addEventListener('click', () => {
   if (!selectedId) return
   const a = byId[selectedId]
   $('f-name').value = a.name
-  $('f-role').value = a.role
+  const sel = $('f-role'); sel.replaceChildren()
+  for (const r of ROLES) { if (r.id === 'ana-agent' && !a.main) continue; if (a.main && r.id !== 'ana-agent') continue; const o = document.createElement('option'); o.value = r.id; o.textContent = `${r.icon} ${r.name}`; sel.append(o) }
+  sel.value = a.roleId; sel.disabled = !!a.main // Şef her zaman Ana Agent
   form.hidden = false
   $('f-name').focus()
   $('f-name').select()
@@ -144,13 +147,14 @@ $('c-edit').addEventListener('click', () => {
 $('f-cancel').addEventListener('click', () => { form.hidden = true })
 form.addEventListener('submit', async e => {
   e.preventDefault()
-  const name = $('f-name').value.trim(), role = $('f-role').value.trim()
+  const name = $('f-name').value.trim(), roleId = $('f-role').value
   if (!name || !selectedId) return
   const id = selectedId
   const patch = { name }
-  if (role && role !== byId[id].role) patch.role = role // değişmemiş rolü kaydetme (varsayılan değişirse eski rol kalmasın)
+  if (roleId && roleId !== byId[id].roleId) patch.roleId = roleId
   const saved = await saveAgent(id, patch)
   if (!saved.ok) { alert('Kaydedilemedi: ' + saved.error); return }
+  if (patch.roleId) { location.reload(); return } // rol ikonu/etiketi karakterde değişir: sayfayı yenile
   const a = byId[id]
   M.setNameLabel(robots.get(id).userData.label, a.name, a.role, a.color)
   const li = document.querySelector(`#list li[data-id="${id}"]`)
@@ -158,6 +162,8 @@ form.addEventListener('submit', async e => {
   form.hidden = true
   renderCard()
 })
+
+initRoles({ $ })
 
 // liste
 {
