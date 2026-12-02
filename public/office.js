@@ -373,7 +373,9 @@ form.addEventListener('submit', async e => {
   const name = $('f-name').value.trim(), role = $('f-role').value.trim()
   if (!name || !selectedId) return
   const id = selectedId
-  const saved = await saveAgent(id, { name, role: role || byId[id].role })
+  const patch = { name }
+  if (role && role !== byId[id].role) patch.role = role // değişmemiş rolü kaydetme (varsayılan değişirse eski rol kalmasın)
+  const saved = await saveAgent(id, patch)
   if (!saved.ok) { alert('Kaydedilemedi: ' + saved.error); return }
   const a = byId[id]
   M.setNameLabel(robots.get(id).userData.label, a.name, a.role, a.color)

@@ -38,7 +38,7 @@ Değişiklikler `~/.agent-office/agents.json` dosyasında saklanır (depodaki ko
 
 ## Ana agent (Şef) ve alt agentlar
 **Şef** ana agenttır (orkestratör): ona bir görev verince 23 alt agent arasından uygun olanlara iş devreder (Claude'un gerçek alt agent mekanizması), sonuçları birleştirir. Devredilen robot masasında "çalışıyor" olur, kendi log'unu ve sonucunu gösterir; panelde "Ana agent tarafından görevlendirildi" yazar. Alt agentlara doğrudan da görev verebilirsiniz.
-- **Her alt agentın kendi modeli, yetkisi ve izin soruları vardır** (robotu seçin → **Yetkiler**). Model: *Varsayılan / Ana agent ile aynı / Sonnet / Opus / Haiku*. Alt agentın gerçekten kullandığı model log'unda ilk satır olarak görünür (`model: …`).
+- **Her alt agentın kendi modeli, yetkisi ve izin soruları vardır** (robotu seçin → **Yetkiler**). Model: *Varsayılan / Ana agent ile aynı / Sonnet / Opus / Haiku*. Ana agent görev devrettiğinde alt agentın gerçekten kullandığı model onun log'unda ilk satır olarak görünür (`model: …`); ana agent modeli ezemez.
 - Ana agent bir alt agentın aracını kendi başına kullanamaz; her araç çağrısı **çağıran ajanın** yetkisine göre denetlenir (Kapalı → reddedilir, Sor → o robotta İzin ver/Reddet sorusu çıkar, İzinli → çalışır). Alt agentlar başka agent çağıramaz.
 - İzin modu (Manuel/Otomatik) oturum genelindedir: ana agentın modu geçerlidir.
 - Ana agent görevi iptal edilirse devredilen tüm alt agentlar da durur.

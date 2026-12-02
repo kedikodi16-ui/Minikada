@@ -32,7 +32,7 @@ export function createTasks({ $, byId, getSelected, setStatus, showBubble, markA
       mode = m.mode
       for (const [id, s] of S) if (!(m.agents ?? {})[id] && (s.state !== 'idle' || s.perms.length)) { Object.assign(s, { state: 'idle', perms: [] }); setStatus(id, 'idle'); markAttention(id, false) }
       for (const [id, s] of Object.entries(m.agents ?? {})) {
-        Object.assign(st(id), { state: s.state, log: s.log ?? [], result: s.result, perms: s.permissions ?? [] })
+        Object.assign(st(id), { state: s.state, log: s.log ?? [], result: s.result, by: s.by ?? null, perms: s.permissions ?? [] })
         setStatus(id, s.state === 'working' ? 'working' : s.state === 'done' ? 'done' : 'idle')
         markAttention(id, (s.permissions ?? []).length > 0)
       }
@@ -73,7 +73,9 @@ export function createTasks({ $, byId, getSelected, setStatus, showBubble, markA
     const p = byId[id].perms ?? DEFAULT_PERMS
     for (const t of TOOL_LIST) toolSel[t.id].value = p.tools?.[t.id] ?? DEFAULT_PERMS.tools[t.id]
     $('pm-cwd').value = p.cwd ?? ''
-    $('pm-model').value = p.model ?? ''
+    const inh = $('pm-model').querySelector('option[value="inherit"]')
+    if (inh) inh.disabled = !!byId[id].main // ana agentın 'ana agent ile aynı' modeli olmaz
+    $('pm-model').value = byId[id].main && p.model === 'inherit' ? '' : (p.model ?? '')
     $('pm-mode').value = p.mode ?? 'manual'
     $('pm-msg').textContent = ''
   }
@@ -82,6 +84,7 @@ export function createTasks({ $, byId, getSelected, setStatus, showBubble, markA
     const perms = { tools: Object.fromEntries(TOOL_LIST.map(t => [t.id, toolSel[t.id].value])), cwd: $('pm-cwd').value.trim(), model: $('pm-model').value, mode: $('pm-mode').value }
     const r = await saveAgent(id, { perms })
     $('pm-msg').textContent = r.ok ? 'Kaydedildi' : `Kaydedilemedi: ${r.error}`
+    if (r.ok) render() // kartta model etiketi güncellensin
   }
 
   // ---------- görünüm ----------
@@ -104,10 +107,12 @@ export function createTasks({ $, byId, getSelected, setStatus, showBubble, markA
     $('c-model').textContent = MODEL_LABEL[ag.perms?.model ?? ''] ?? ag.perms?.model
     const hint = $('role-hint')
     hint.hidden = !(ag.main || s.by)
-    hint.textContent = ag.main ? 'Ana agent: görevi uygun alt agentlara devreder, sonuçları birleştirir.' : s.by ? `Ana agent (${byId[s.by]?.name ?? 'Şef'}) tarafından görevlendirildi.` : ''
+    hint.textContent = ag.main ? 'Ana agent: görevi uygun alt agentlara devreder, sonuçları birleştirir.' : s.by ? `Ana agent (${byId[s.by]?.name ?? 'Şef'}) tarafından görevlendirildi.${working ? ' İptal için ana agentı durdurun.' : ''}` : ''
     $('task').disabled = working
     $('go').hidden = working
-    $('stop').hidden = !working
+    $('stop').hidden = !working || !!s.by // ana agentın devrettiği alt robot buradan iptal edilmez (ana agent durdurulur)
+    $('c-edit').disabled = working
+    if (working) $('c-form').hidden = true
     $('go').disabled = !mode
     $('perms').querySelectorAll('select,input,button').forEach(e => { e.disabled = working })
     const log = $('log')
