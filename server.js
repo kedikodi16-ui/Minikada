@@ -6,12 +6,14 @@ import { WebSocketServer } from 'ws'
 import { AGENTS } from './public/agents-data.js'
 import { readOverrides, writeOverrides, sanitize } from './lib/store.js'
 import { createRunner } from './lib/runner.js'
+import { buildId } from './lib/build.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const port = Number(process.env.PORT || 3000)
 const host = process.env.HOST || '127.0.0.1' // yalnızca bu bilgisayardan erişilir
 const ids = new Set(AGENTS.map(a => a.id))
 const sim = process.env.AGENT_OFFICE_SIM === '1'
+const BUILD = buildId()
 
 // Ajanlar dosya yazıp komut çalıştırabildiği için başka sitelerin bu sunucuya
 // istek atmasını (CSRF, WebSocket kaçırma, DNS rebinding) engelle.
@@ -26,7 +28,7 @@ app.use((req, res, next) => {
   next()
 })
 app.use(express.json({ limit: '16kb' }))
-app.get('/api/ping', (_req, res) => res.json({ ok: true, app: 'agent-office', sim }))
+app.get('/api/ping', (_req, res) => res.json({ ok: true, app: 'agent-office', sim, build: BUILD }))
 
 // Ajan adları/rolleri/yetkileri: varsayılanların üstüne yazılan değişiklikler
 app.get('/api/agents', (_req, res) => res.json(readOverrides()))

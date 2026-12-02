@@ -6,6 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { AGENTS } from '../public/agents-data.js'
 import { home, readOverrides, writeOverrides, sanitize } from '../lib/store.js'
+import { buildId } from '../lib/build.js'
 import { localClaude, localEnv, installClaude, isAndroid, version, spawnArgs, JS_VERSION } from '../lib/claude-local.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -22,8 +23,24 @@ const ping = async () => {
     return j?.app === 'agent-office' ? j : null
   } catch { return null }
 }
+const legacyPidFile = () => path.join(home(), 'pid') // eski sürümler tek `pid` dosyası yazardı
 const pidFile = () => path.join(home(), `pid-${port}`) // port başına ayrı: başka porttaki ofis yanlışlıkla kapatılmaz
 const sleep = ms => new Promise(r => setTimeout(r, ms))
+
+// Çalışan ofisi durdur (yalnızca gerçekten server.js olan süreci). true: durdu ya da zaten yoktu
+async function stopServer() {
+  let pid = 0
+  for (const f of [pidFile(), legacyPidFile()]) { try { pid = Number(fs.readFileSync(f, 'utf8')); if (pid) break } catch {} }
+  const alive = await ping()
+  let ours = !!pid && !!alive
+  if (ours && fs.existsSync(`/proc/${pid}/cmdline`)) { try { ours = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('server.js') } catch { ours = false } }
+  if (!alive) { for (const f of [pidFile(), legacyPidFile()]) try { fs.rmSync(f, { force: true }) } catch {}; return true }
+  if (!ours) return false
+  try { process.kill(pid, 'SIGTERM') } catch { return false }
+  for (let i = 0; i < 25 && (await ping()); i++) await sleep(200)
+  for (const f of [pidFile(), legacyPidFile()]) try { fs.rmSync(f, { force: true }) } catch {}
+  return !(await ping())
+}
 
 function find(key) {
   const k = key.toLocaleLowerCase('tr')
@@ -39,7 +56,13 @@ async function start({ open = true } = {}) {
     const r = spawnSync('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], { cwd: root, stdio: 'inherit' })
     if (r.status !== 0) { console.error('npm install başarısız'); process.exit(1) }
   }
-  const running = await ping()
+  let running = await ping()
+  // Çalışan sunucu eski kodla başlamışsa (git pull sonrası) yeniden başlat: yoksa düzeltmeler devreye girmez
+  if (running && running.build !== buildId()) {
+    console.log('Çalışan ofis eski sürüm; yeniden başlatılıyor…')
+    if (!(await stopServer())) { console.error(`Eski ofis kapatılamadı. Elle durdurun: pkill -f "node .*server.js"  (sonra: agent-office)`); process.exit(1) }
+    running = null
+  }
   if (running) {
     if (args.includes('--sim') && !running.sim) console.log('Uyarı: çalışan ofis simülasyon modunda DEĞİL (gerçek agent çalıştırır). Simülasyon için önce: agent-office stop')
     else if (!args.includes('--sim') && running.sim) console.log('Uyarı: çalışan ofis simülasyon modunda (gerçek agent çalışmaz). Gerçek mod için: agent-office stop && agent-office start')
@@ -63,22 +86,18 @@ async function start({ open = true } = {}) {
 if (cmd === 'run') {
   // Ön planda çalıştır (Ctrl+C ile durur): Termux/proot gibi arka plan süreçlerinin ölebildiği yerler için
   if (!fs.existsSync(path.join(root, 'node_modules/express'))) spawnSync('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], { cwd: root, stdio: 'inherit' })
-  if (await ping()) { console.log(`Agent Ofisi zaten çalışıyor: ${url}`); process.exit(0) }
+  const cur = await ping()
+  if (cur && cur.build !== buildId()) { console.log('Çalışan ofis eski sürüm; yeniden başlatılıyor…'); if (!(await stopServer())) { console.error('Eski ofis kapatılamadı: pkill -f "node .*server.js"'); process.exit(1) } }
+  else if (cur) { console.log(`Agent Ofisi zaten çalışıyor: ${url}`); process.exit(0) }
   console.log(`Agent Ofisi: ${url}  (durdurmak için Ctrl+C)`)
   const r = spawnSync(process.execPath, [path.join(root, 'server.js')], { cwd: root, stdio: 'inherit', env: process.env })
   process.exit(r.status ?? 0)
 } else if (cmd === 'start' || cmd === 'open') await start({ open: !args.includes('--no-open') })
 else if (cmd === 'status') { const s = await ping(); console.log(s ? `çalışıyor: ${url}${s.sim ? ' (simülasyon)' : ''}` : 'çalışmıyor') }
 else if (cmd === 'stop') {
-  // Bayat pid dosyası başka bir süreci öldürmesin: ofis yanıt veriyor ve süreç gerçekten server.js olmalı
-  let pid = 0
-  try { pid = Number(fs.readFileSync(pidFile(), 'utf8')) } catch {}
   const alive = await ping()
-  let ours = !!pid && !!alive
-  if (ours && fs.existsSync(`/proc/${pid}/cmdline`)) { try { ours = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('server.js') } catch { ours = false } }
-  if (ours) { try { process.kill(pid, 'SIGTERM'); console.log('durduruldu') } catch { console.log('çalışan ofis bulunamadı') } }
-  else console.log(alive ? `Ofis çalışıyor ama bu komutla başlatılmamış; elle durdurun (port ${port})` : 'çalışan ofis bulunamadı')
-  try { fs.rmSync(pidFile(), { force: true }) } catch {}
+  const ok = await stopServer()
+  console.log(!alive ? 'çalışan ofis bulunamadı' : ok ? 'durduruldu' : `Ofis çalışıyor ama bu komutla başlatılmamış; elle durdurun (port ${port})`)
 } else if (cmd === 'list') {
   const ov = readOverrides()
   for (const a of AGENTS) { const o = ov[a.id] ?? {}; console.log(`${a.id.padEnd(12)} ${(o.name ?? a.name).padEnd(14)} ${o.role ?? a.role}${o.name || o.role ? '  (değiştirilmiş)' : ''}`) }
