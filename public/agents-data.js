@@ -1,0 +1,16 @@
+// 25 agent: isim, rol, renk, oda. Masa sırası layout.js'deki DESKS ile aynıdır.
+const R = { research: ['Araştırmacı', '🔍'], dev: ['Yazılımcı', '💻'], writing: ['Yazar', '✍️'], review: ['Denetçi', '🛡️'] }
+
+const spec = [
+  ['research', ['Atlas', 'Mercek', 'Pusula', 'Kâşif', 'Rehber', 'Sonar', 'Radar', 'Fener'], [0x4aa8ff, 0x3b8fe6, 0x5fc0ff, 0x2f7fd0, 0x6fb7f5, 0x3aa0d8, 0x4d9be0, 0x7ac3ff]],
+  ['dev', ['Bolt', 'Pixel', 'Byte', 'Nova', 'Kernel', 'Patch', 'Lambda', 'Vektör'], [0x4cc38a, 0x3fb27a, 0x6fd6a0, 0x35a06e, 0x86e0b0, 0x52c79a, 0x3dbb85, 0x69d49c]],
+  ['writing', ['Kalem', 'Mürekkep', 'Satır', 'Dize'], [0xffa94d, 0xffb86b, 0xf59a3a, 0xffc07a]],
+  ['review', ['Mizan', 'Terazi', 'Hakem'], [0xb48cf2, 0xa075e6, 0xc7a3ff]],
+]
+
+export const AGENTS = []
+for (const [room, names, colors] of spec) {
+  names.forEach((name, i) => AGENTS.push({ id: `${room}-${i + 1}`, name, role: R[room][0], icon: R[room][1], room, color: colors[i], desk: i }))
+}
+AGENTS.push({ id: 'exec-1', name: 'Şef', role: 'Yönetici', icon: '👔', room: 'exec', color: 0xff6b6b, desk: 0 })
+AGENTS.push({ id: 'exec-2', name: 'Koordinatör', role: 'Yönetici Yardımcısı', icon: '📋', room: 'exec', color: 0xff8f8f, desk: 1 })

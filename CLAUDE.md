@@ -1,0 +1,20 @@
+# Agent Ofisi
+
+3D low-poly ofis: 25 robot ajan masalarında çalışır, arada tuvalete, sigara terasına, kahveye ve öğle yemeğine çıkar. Tarayıcıda `http://localhost:3000` açılır.
+
+## Kullanıcı bu depoyu verip "kur" derse
+1. Depoyu klonla (`agent-office` dalında): `git clone -b agent-office https://github.com/kedikodi16-ui/Minikada.git agent-office` (dal `main`e birleştiyse `-b` gerekmez).
+2. `cd agent-office && ./install.sh` (Node 18+ gerekir; bağımlılıkları kurar, `agent-office` ve `/ofis` komutlarını ekler).
+3. `agent-office` ile başlat, kullanıcıya `http://localhost:3000` adresini ver.
+4. Bulut oturumunda çalışıyorsan localhost kullanıcının bilgisayarı değildir; bunu söyle ve kullanıcıya aynı iki komutu kendi bilgisayarında çalıştırmasını anlat.
+
+## Ajan adlarını değiştirme
+- Arayüzde: bir robota tıkla → sağ paneldeki ✎ düğmesi → ad/rol → Kaydet.
+- Komutla: `agent-office list` (kimlikler), `agent-office rename dev-3 "Yeni Ad" "Yeni Rol"`, `agent-office reset dev-3`.
+- Değişiklikler `~/.agent-office/agents.json` dosyasına yazılır (kod değişmez). Varsayılanlar `public/agents-data.js` içindedir.
+
+## Yapı
+- `server.js`: Express (yalnızca 127.0.0.1) + `/api/agents`.
+- `bin/agent-office.js`: start/stop/status/list/rename/reset.
+- `public/`: Three.js uygulaması. `layout.js` kat planı, `models.js` modeller, `nav.js` yürüme grafiği, `life.js` mola davranışı, `office.js` sahne.
+- Yürüme yolları `nav.js` içindeki düğümlerle sınırlıdır; mobilya/duvar ekleyince yolları da kontrol et.
