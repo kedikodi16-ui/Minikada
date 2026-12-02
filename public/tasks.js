@@ -62,6 +62,8 @@ export function createTasks({ $, byId, getSelected, setStatus, showBubble, markA
       toolSel[t.id] = sel
       box.append(el('label', { class: 'pt' + (t.risk === 'high' ? ' risk' : '') }, el('span', { text: t.label }), sel))
     }
+    const pmode = $('pm-mode'); pmode.replaceChildren()
+    for (const m of ['manual', 'auto']) pmode.append(el('option', { value: m, text: m === 'auto' ? 'Otomatik' : 'Manuel' }))
     const mdl = $('pm-model'); mdl.replaceChildren()
     for (const m of MODELS) mdl.append(el('option', { value: m, text: MODEL_LABEL[m] }))
     const pre = $('perm-presets'); pre.replaceChildren()
@@ -72,11 +74,12 @@ export function createTasks({ $, byId, getSelected, setStatus, showBubble, markA
     for (const t of TOOL_LIST) toolSel[t.id].value = p.tools?.[t.id] ?? DEFAULT_PERMS.tools[t.id]
     $('pm-cwd').value = p.cwd ?? ''
     $('pm-model').value = p.model ?? ''
+    $('pm-mode').value = p.mode ?? 'manual'
     $('pm-msg').textContent = ''
   }
   async function saveEditor() {
     const id = getSelected(); if (!id) return
-    const perms = { tools: Object.fromEntries(TOOL_LIST.map(t => [t.id, toolSel[t.id].value])), cwd: $('pm-cwd').value.trim(), model: $('pm-model').value }
+    const perms = { tools: Object.fromEntries(TOOL_LIST.map(t => [t.id, toolSel[t.id].value])), cwd: $('pm-cwd').value.trim(), model: $('pm-model').value, mode: $('pm-mode').value }
     const ok = await saveAgent(id, { perms })
     $('pm-msg').textContent = ok ? 'Kaydedildi' : 'Kaydedilemedi'
   }

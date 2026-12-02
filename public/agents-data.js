@@ -28,12 +28,15 @@ export const TOOL_LIST = [
 ]
 export const TOOL_STATES = ['off', 'ask', 'allow'] // kapalı · her seferinde sor · izinli
 export const MODELS = ['', 'sonnet', 'opus', 'haiku'] // '' = Claude Code'un varsayılanı
+// İzin modu: manuel = riskli her işlemde siz onaylarsınız; auto = Claude Code'un otomatik modu (model karar verir, emin olamazsa size sorar)
+export const PERM_MODES = ['manual', 'auto']
 
 // Varsayılan: yalnızca okuma izinli, düzenleme/komut kapalı; çalışma klasörü boşsa ~/.agent-office/work
 export const DEFAULT_PERMS = {
   tools: { Read: 'allow', Grep: 'allow', Glob: 'allow', WebSearch: 'ask', WebFetch: 'ask', Edit: 'off', Write: 'off', Bash: 'off' },
   cwd: '',
   model: '',
+  mode: 'manual',
 }
 export const PRESETS = {
   'Sadece oku': { Read: 'allow', Grep: 'allow', Glob: 'allow', WebSearch: 'ask', WebFetch: 'ask', Edit: 'off', Write: 'off', Bash: 'off' },

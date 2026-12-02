@@ -43,6 +43,7 @@ Bir robotu seçin, görevi yazın, **Başlat**'a basın. Sunucu o robot için Cl
 
 **Yetkiler (normal alt agentlar gibi, her ajan için ayrı):** robot seçili iken panelde **Yetkiler**:
 - Araç başına **Kapalı / Sor / İzinli** (Dosya oku, İçerikte ara, Dosya bul, Web araması, Web sayfası, Dosya düzenle, Dosya yaz, Komut çalıştır).
+- **İzin modu:** *Manuel* (varsayılan; riskli işlemlerde siz onaylarsınız) ya da *Otomatik* (Claude Code'un otomatik modu: bir model karar verir, emin olamazsa yine size sorar; hesabınızda/modelinizde desteklenmiyorsa görev hata verir, Manuel'e dönün).
 - **Çalışma klasörü** (boşsa `~/.agent-office/work`) ve **model**.
 - Hazır ayarlar: *Sadece oku* (varsayılan), *Oku + yaz (sorarak)*, *Tam yetki (sorarak)*.
 - **Sor** seçili araç riskli bir işlem yapacağı zaman panelde İzin ver / Reddet sorusu çıkar (5 dakikada cevap gelmezse reddedilir). Soru bekleyen robotun listede yanında ● görünür.
