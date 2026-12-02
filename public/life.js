@@ -109,13 +109,13 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
   function goHome(L) {
     L.homing = true
     L.path = route(L.node, L.seatNode)?.slice(1) ?? []
-    L.state = 'walking'
+    L.state = L.s < 0.9 ? 'rising' : 'walking' // tabureden/oturuştan önce ayağa kalk
     L.props = null
   }
   function nextStop(L) {
     const stop = L.trip.stops[L.stopIdx]
     L.path = route(L.node, stop.spot.node)?.slice(1) ?? []
-    L.state = 'walking'
+    L.state = L.s < 0.9 ? 'rising' : 'walking'
   }
 
   function abort(L) {
@@ -147,7 +147,7 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
       else if (anim === 'smoke' || anim === 'drink' || anim === 'eat') {
         const cyc = (L.tIn % (anim === 'smoke' ? 4.5 : 3.6)) / (anim === 'smoke' ? 4.5 : 3.6)
         const up = cyc > 0.5 && cyc < 0.8
-        aX[1] = up ? 0.5 : 1.15; eX[1] = up ? -2.0 : -0.9; aY[1] = up ? -0.7 : -0.25
+        aX[1] = up ? 0.5 : 1.0; eX[1] = up ? -2.0 : -0.9; aY[1] = up ? -0.7 : -0.25
         L.up = up
       }
     } else if (walking) {
@@ -197,7 +197,7 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
         standTarget = 1
         L.s = ease(L.s, 1, dt, 7)
         if (L.s > 0.96) {
-          if (L.abort) goHome(L)
+          if (L.abort || L.homing) goHome(L)
           else nextStop(L)
         }
       } else if (L.state === 'walking') {
@@ -247,7 +247,7 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
       }
       if (L.state === 'doing') L.s = ease(L.s, standTarget, dt, 7)
       else if (L.state === 'walking') L.s = ease(L.s, 1, dt, 10)
-      L.sitY = ease(L.sitY, L.state === 'doing' && L.trip.stops[L.stopIdx].spot.sit ? 0.1 : 0, dt, 8)
+      L.sitY = ease(L.sitY, L.state === 'doing' && L.trip.stops[L.stopIdx].spot.sit ? 0.05 : 0, dt, 8)
       L.walkAmt = ease(L.walkAmt, L.state === 'walking' ? 1 : 0, dt, 8)
 
       // ---- uygula ----
@@ -255,7 +255,7 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
       g.position.set(L.x, 0, L.z)
       g.rotation.y = L.heading
       const s = L.s
-      u.rig.position.y = 0.56 * s + L.sitY
+      u.rig.position.y = 0.56 * Math.sin(s * PI / 2) + L.sitY - 0.56 * (1 - Math.cos(0.55 * Math.abs(Math.sin(L.phi)) * L.walkAmt)) * s
       const sw = Math.sin(L.phi) * L.walkAmt
       const T = [Math.max(0, sw) * 0.9, Math.max(0, -sw) * 0.9]
       const hipA = [s * PI / 2 - sw * 0.55 * L.walkAmt, s * PI / 2 + sw * 0.55 * L.walkAmt]
@@ -267,8 +267,8 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
       const chair = chairs.get(L.id)
       if (chair) {
         const b = chair.userData.base
-        L.chairA = ease(L.chairA ?? 0, L.state === 'seated' || (L.state === 'sitting' && L.s < 0.5) ? 0 : 1, dt, 5)
-        chair.position.z = b.z - 0.5 * L.chairA
+        L.chairA = ease(L.chairA ?? 0, L.state === 'seated' || (L.state === 'sitting' && L.s < 0.5) ? 0 : 1, dt, 9)
+        chair.position.z = b.z - 0.65 * L.chairA
         chair.rotation.y = b.ry + 0.6 * L.chairA
       }
 
@@ -281,7 +281,7 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
       if (anim === 'smoke') {
         L.puffT = (L.puffT ?? 0) - dt
         if (L.up && L.puffT <= 0) { u.cigTip.getWorldPosition(tip); emit(tip, false); L.puffT = 0.45 }
-        if (!L.up && L.wasUp) { u.head.getWorldPosition(tip); tip.y += 0.1; tip.z += 0.1; emit(tip, true); emit(tip, true) }
+        if (!L.up && L.wasUp) { u.head.localToWorld(tip.set(0, 0.12, 0.4)); emit(tip, true); emit(tip, true) }
         L.wasUp = L.up
       } else L.wasUp = false
       if (anim === 'eat') u.head.rotation.x = Math.sin(t * 6) * 0.07 * (L.up ? 1 : 0.3)
