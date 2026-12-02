@@ -127,6 +127,7 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
 
   function arrive(L) {
     if (L.homing) { L.state = 'sitting'; return }
+    if (L.abort) { goHome(L); return } // iş atandıysa durağa varmadan masaya dön
     const stop = L.trip.stops[L.stopIdx]
     L.state = 'doing'; L.timer = stop.dur; L.tIn = 0
   }
