@@ -1,6 +1,6 @@
 # Agent Ofisi
 
-3D low-poly ofis: 25 robot ajan masalarında çalışır, arada tuvalete, sigara terasına, kahveye ve öğle yemeğine çıkar. Tarayıcıda `http://localhost:3000` açılır.
+3D low-poly ofis: 24 robot ajan (1 ana agent + 23 alt agent) masalarında çalışır, arada tuvalete, sigara terasına, kahveye ve öğle yemeğine çıkar. Tarayıcıda `http://localhost:3000` açılır.
 
 ## Kullanıcı bu depoyu verip "kur" derse
 1. Depoyu klonla `git clone https://github.com/kedikodi16-ui/Minikada.git agent-office`.
@@ -19,6 +19,10 @@
 - Sunucu Origin/Host kontrolü yapar; `PUT /api/agents/:id` ve WebSocket yalnızca localhost kaynaklıdır. Bunu gevşetme.
 
 - Paketli SDK ikilisi yoksa/çalışmıyorsa (android-arm64 vb.) `lib/runner.js` sırayla yerel kurulumu (`~/.agent-office/claude-local`, `lib/claude-local.js`; `agent-office setup-claude`: önce en son sürüm, çalışmazsa düz JS 2.1.112) ve PATH'teki `claude`'u `pathToClaudeCodeExecutable` ile dener; `AGENT_OFFICE_CLAUDE` hep önceliklidir. Termux'ta en son sürüm için `scripts/termux-proot.sh` (Ubuntu/proot). Kullanıcıya: `agent-office doctor`, `agent-office claude` (giriş). Termux/proot'ta arka plan süreçleri ölebilir: `agent-office run` ön planda çalıştırır.
+
+## Ana agent / alt agentlar
+- `public/agents-data.js`: `exec-1` (Şef, `main: true`, `MAIN_ID`) ana agent; diğer 23 robot alt agent. `MODELS`: '', inherit, sonnet, opus, haiku.
+- Ana agente gelen görev `lib/runner.js` `buildOrchestra()` ile alt agent tanımlarını (`options.agents`: kendi rolü, araçları, modeli) SDK'ya verir; `Agent`/`Task` çağrıları `beginDelegation/endDelegation` ile alt robotun durumuna yansır; izinler `canUseTool(..., { agentID })` ile çağıran ajanın `perms`'ine göre verilir (`allowedTools` orkestratör modunda boş: alt agentların 'sor' ayarı delinmesin). Simülasyon: `runSimMain`.
 
 ## Yapı
 - `server.js`: Express (yalnızca 127.0.0.1) + `/api/agents`.

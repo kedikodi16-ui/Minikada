@@ -28,7 +28,7 @@ export const DESKS = {
   dev: grid(16.5, 4, 4, 2, 3, 5),
   writing: grid(31.5, 4, 2, 2, 5, 5),
   review: [[10, 20], [14, 20], [12, 25]],
-  exec: [[29, 20], [29, 25]],
+  exec: [[29, 20]], // ana agent (tek masa)
 }
 
 // Doğu terası (sigara alanı): koridorun doğu ucundaki kapıdan çıkılır

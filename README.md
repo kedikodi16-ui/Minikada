@@ -1,6 +1,6 @@
 # Agent Ofisi
 
-Tarayıcıda açılan 3D low-poly bir ofis. 25 robot ajan; odalar, masalar, bilgisayarlar, mutfak, tuvaletler ve sigara terası var. Robotlar masalarında çalışır, arada tuvalete, sigaraya, kahveye ve öğle arasına çıkar (ofis saati ekranda görünür).
+Tarayıcıda açılan 3D low-poly bir ofis. 24 robot ajan (1 ana agent + 23 alt agent); odalar, masalar, bilgisayarlar, mutfak, tuvaletler ve sigara terası var. Robotlar masalarında çalışır, arada tuvalete, sigaraya, kahveye ve öğle arasına çıkar (ofis saati ekranda görünür).
 
 ## Kurulum (herhangi bir bilgisayarda ya da Claude Code sohbetinde)
 
@@ -35,6 +35,13 @@ Değişiklikler `~/.agent-office/agents.json` dosyasında saklanır (depodaki ko
 
 ## Dosyalar
 `server.js` (Express + /api/agents) · `bin/agent-office.js` (komut) · `public/` (Three.js: `layout.js` kat planı, `models.js` modeller, `nav.js` yürüme grafiği, `life.js` mola davranışı, `office.js` sahne).
+
+## Ana agent (Şef) ve alt agentlar
+**Şef** ana agenttır (orkestratör): ona bir görev verince 23 alt agent arasından uygun olanlara iş devreder (Claude'un gerçek alt agent mekanizması), sonuçları birleştirir. Devredilen robot masasında "çalışıyor" olur, kendi log'unu ve sonucunu gösterir; panelde "Ana agent tarafından görevlendirildi" yazar. Alt agentlara doğrudan da görev verebilirsiniz.
+- **Her alt agentın kendi modeli, yetkisi ve izin soruları vardır** (robotu seçin → **Yetkiler**). Model: *Varsayılan / Ana agent ile aynı / Sonnet / Opus / Haiku*. Alt agentın gerçekten kullandığı model log'unda ilk satır olarak görünür (`model: …`).
+- Ana agent bir alt agentın aracını kendi başına kullanamaz; her araç çağrısı **çağıran ajanın** yetkisine göre denetlenir (Kapalı → reddedilir, Sor → o robotta İzin ver/Reddet sorusu çıkar, İzinli → çalışır). Alt agentlar başka agent çağıramaz.
+- İzin modu (Manuel/Otomatik) oturum genelindedir: ana agentın modu geçerlidir.
+- Ana agent görevi iptal edilirse devredilen tüm alt agentlar da durur.
 
 ## Ajanlara görev verme (gerçek alt agentlar)
 Bir robotu seçin, görevi yazın, **Başlat**'a basın. Sunucu o robot için Claude Agent SDK ile gerçek bir agent çalıştırır; adımlar canlı log olarak, sonuç robotun üstünde balon ve panelde görünür. Görevdeki robot masasında çalışır, mola vermez.

@@ -1,4 +1,4 @@
-// 25 agent: isim, rol, renk, oda. Masa sırası layout.js'deki DESKS ile aynıdır.
+// 24 agent (1 ana agent + 23 alt agent): isim, rol, renk, oda. Masa sırası layout.js'deki DESKS ile aynıdır.
 const R = { research: ['Araştırmacı', '🔍'], dev: ['Yazılımcı', '💻'], writing: ['Yazar', '✍️'], review: ['Denetçi', '🛡️'] }
 
 const spec = [
@@ -12,8 +12,9 @@ export const AGENTS = []
 for (const [room, names, colors] of spec) {
   names.forEach((name, i) => AGENTS.push({ id: `${room}-${i + 1}`, name, role: R[room][0], icon: R[room][1], room, color: colors[i], desk: i }))
 }
-AGENTS.push({ id: 'exec-1', name: 'Şef', role: 'Yönetici', icon: '👔', room: 'exec', color: 0xff6b6b, desk: 0 })
-AGENTS.push({ id: 'exec-2', name: 'Koordinatör', role: 'Yönetici Yardımcısı', icon: '📋', room: 'exec', color: 0xff8f8f, desk: 1 })
+// Ana agent (orkestratör): görevi alt agentlara dağıtır. Eski Şef + Koordinatör tek robotta birleşti.
+AGENTS.push({ id: 'exec-1', name: 'Şef', role: 'Ana Agent', icon: '👔', room: 'exec', color: 0xff6b6b, desk: 0, main: true })
+export const MAIN_ID = 'exec-1'
 
 // ---- yetkiler (normal alt agentlardaki gibi: araç başına Kapalı / Sor / İzinli) ----
 export const TOOL_LIST = [
@@ -27,7 +28,9 @@ export const TOOL_LIST = [
   { id: 'Bash', label: 'Komut çalıştır', risk: 'high' },
 ]
 export const TOOL_STATES = ['off', 'ask', 'allow'] // kapalı · riskli işlemlerde sor (Claude Code kuralları) · izinli
-export const MODELS = ['', 'sonnet', 'opus', 'haiku'] // '' = Claude Code'un varsayılanı
+// '' = Claude Code'un varsayılanı; 'inherit' = ana agentın modeli (yalnızca ana agent görev devrederken anlamlı)
+export const MODELS = ['', 'inherit', 'sonnet', 'opus', 'haiku']
+export const MODEL_LABELS = { '': 'Varsayılan', inherit: 'Ana agent ile aynı', sonnet: 'Sonnet', opus: 'Opus', haiku: 'Haiku' }
 // İzin modu: manuel = riskli her işlemde siz onaylarsınız; auto = Claude Code'un otomatik modu (model karar verir, emin olamazsa size sorar)
 export const PERM_MODES = ['manual', 'auto']
 

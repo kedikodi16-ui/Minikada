@@ -61,11 +61,7 @@ N('h:exec', 29, 17.0); E('door:exec', 'h:exec')
 for (const a of AGENTS.filter(a => a.room === 'exec')) {
   const [x, z] = DESKS.exec[a.desk]
   N(`seat:${a.id}`, x, z - 1.0)
-  if (a.desk === 0) E(`seat:${a.id}`, 'h:exec')
-  else {
-    N(`x1:${a.id}`, 30.8, z - 1.0); N(`x2:${a.id}`, 30.8, 17.7)
-    chain([`seat:${a.id}`, `x1:${a.id}`, `x2:${a.id}`, 'h:exec'])
-  }
+  E(`seat:${a.id}`, 'h:exec')
 }
 
 // ---- mutfak (kapı 36,16) ----

@@ -1,10 +1,10 @@
 // Görev paneli: WebSocket bağlantısı, canlı log, izin soruları ve yetki düzenleyici.
 // Sunucudan ya da ajan çıktısından gelen metin yalnızca textContent ile yazılır (HTML olarak yorumlanmaz).
-import { TOOL_LIST, DEFAULT_PERMS, PRESETS, MODELS } from './agents-data.js'
+import { TOOL_LIST, DEFAULT_PERMS, PRESETS, MODELS, MODEL_LABELS } from './agents-data.js'
 import { saveAgent } from './agents.js'
 
 const STATE_LABEL = { off: 'Kapalı', ask: 'Sor', allow: 'İzinli' }
-const MODEL_LABEL = { '': 'Varsayılan', sonnet: 'Sonnet', opus: 'Opus', haiku: 'Haiku' }
+const MODEL_LABEL = MODEL_LABELS
 const el = (tag, props = {}, ...kids) => {
   const e = document.createElement(tag)
   for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e[k] = v }
@@ -41,7 +41,7 @@ export function createTasks({ $, byId, getSelected, setStatus, showBubble, markA
     const id = m.agentId
     if (!byId[id]) return
     const s = st(id)
-    if (m.type === 'task') { s.log = []; s.result = null; s.error = null }
+    if (m.type === 'task') { s.log = []; s.result = null; s.error = null; s.by = m.by ?? null }
     else if (m.type === 'status') { s.state = m.state; setStatus(id, m.state === 'working' ? 'working' : m.state === 'done' ? 'done' : 'idle'); if (m.state !== 'working') { s.perms = []; markAttention(id, false) } }
     else if (m.type === 'log') { s.log.push({ kind: m.kind, text: m.text }); if (s.log.length > 300) s.log.shift() }
     else if (m.type === 'result') { s.result = m.text; showBubble(id, m.text) }
@@ -100,6 +100,11 @@ export function createTasks({ $, byId, getSelected, setStatus, showBubble, markA
       fillEditor(id)
       shownFor = id
     }
+    const ag = byId[id]
+    $('c-model').textContent = MODEL_LABEL[ag.perms?.model ?? ''] ?? ag.perms?.model
+    const hint = $('role-hint')
+    hint.hidden = !(ag.main || s.by)
+    hint.textContent = ag.main ? 'Ana agent: görevi uygun alt agentlara devreder, sonuçları birleştirir.' : s.by ? `Ana agent (${byId[s.by]?.name ?? 'Şef'}) tarafından görevlendirildi.` : ''
     $('task').disabled = working
     $('go').hidden = working
     $('stop').hidden = !working

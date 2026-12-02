@@ -49,6 +49,7 @@
   .fld { display:grid; gap:3px; margin-top:8px; font-size:12px; color:var(--mute); }
   .fld input { border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; font-size:13px; color:var(--ink); }
   #list li.attn::after { content:'●'; color:#e0a100; margin-left:6px; font-size:10px; }
+  .hint-box { background:#eef3ff; border:1px solid #cfdcff; border-radius:8px; padding:6px 9px; margin-top:8px; color:#3b4f86; }
   .hint { position:absolute; left:16px; bottom:12px; font-size:12px; color:var(--mute); background:rgba(255,255,255,.75); padding:6px 10px; border-radius:8px; }
   aside { background:#fff; border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
   #card { padding:16px; border-bottom:1px solid var(--line); }
@@ -102,7 +103,8 @@
           <label>Rol<input id="f-role" maxlength="28" autocomplete="off"></label>
           <div class="row"><button type="submit" class="go on">Kaydet</button><button type="button" id="f-cancel" class="ghost">Vazgeç</button></div>
         </form>
-        <div class="meta"><span>Oda</span><span id="c-room"></span><span>Durum</span><span><i id="c-dot"></i><span id="c-status"></span></span></div>
+        <div class="meta"><span>Oda</span><span id="c-room"></span><span>Model</span><span id="c-model"></span><span>Durum</span><span><i id="c-dot"></i><span id="c-status"></span></span></div>
+        <div id="role-hint" class="note hint-box" hidden></div>
         <div id="perm" hidden></div>
         <textarea id="task" placeholder="Göreve ne yapması gerektiğini yazın… (Ctrl/⌘+Enter)"></textarea>
         <div class="row"><button id="go" class="go on" type="button">Başlat</button><button id="stop" class="ghost" type="button" hidden>İptal</button></div>
@@ -116,6 +118,7 @@
           <div id="perm-tools"></div>
           <label class="fld">Çalışma klasörü<input id="pm-cwd" placeholder="boş: ~/.agent-office/work" maxlength="300" autocomplete="off"></label>
           <label class="fld">Model<select id="pm-model"></select></label>
+          <div class="note">Ana agent görev devrederken bu alt agentı bu modelle çalıştırır. "Ana agent ile aynı": ana agentın modelini kullanır. Ana agentın kendi modeli de buradan seçilir.</div>
           <div class="row"><button id="pm-save" class="go on" type="button">Yetkileri kaydet</button><span id="pm-msg" class="note"></span></div>
           <div class="note">Kapalı: araç ajana hiç verilmez. Sor: normal Claude Code kuralları — riskli işlemlerde (dosya yazma, komut) sizden onay ister; zararsız okuma komutları sormadan çalışabilir. İzinli: sormadan çalışır. Çalışma klasörü yalnızca başlangıç dizinidir, güvenlik sınırı değildir: izinli okuma araçları klasör dışını da okuyabilir.</div>
         </details>
