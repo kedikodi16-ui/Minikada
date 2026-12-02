@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { makeNameLabel, iconTexture, box, cyl, sphere, torus } from './models.js'
+import { makeNameLabel, iconTexture, makeCue, box, cyl, sphere, torus } from './models.js'
 
 const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, flatShading: true })
 const EYE_MAT = new THREE.MeshBasicMaterial({ color: 0x1b1612 })
@@ -155,6 +155,7 @@ export function makeHuman(agent) {
   const cigTip = new THREE.Object3D(); cigTip.position.set(0, 0, 0.2); cig.add(cigTip)
   cigTip.add(sphere(0.03, 0xff5a1f, { o: { emissive: 0xff4010, emissiveIntensity: 1.5 }, detail: 0 }))
   cig.position.set(0, 0, 0.5)
+  const cue = makeCue()
   const cup = new THREE.Group()
   cup.add(cyl(0.065, 0.055, 0.13, 0xffffff, { y: -0.04, seg: 10, shadow: false }))
   cup.add(torus(0.04, 0.012, 0xffffff, { x: 0.075, y: 0.03, ry: Math.PI / 2 }))
@@ -165,7 +166,7 @@ export function makeHuman(agent) {
   food.add(box(0.19, 0.035, 0.13, 0x6fcf6f, { y: 0.02, shadow: false }))
   food.add(box(0.2, 0.04, 0.14, 0xe8c27a, { y: 0.055, shadow: false }))
   food.position.set(0, 0.04, 0.52)
-  for (const p of [cig, cup, food]) { p.visible = false; hand.add(p) }
+  for (const p of [cig, cup, food, cue]) { p.visible = false; hand.add(p) }
 
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 40), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.95, side: THREE.DoubleSide }))
   ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.05, 0.3); ring.visible = false
@@ -174,7 +175,7 @@ export function makeHuman(agent) {
   label.position.y = 2.85
   g.add(label)
 
-  g.userData = { agentId: agent.id, rig, body: upper, head, eyes, ball: status, arms, elbows, hips, knees, props: { cig, cup, food }, cigTip, stand: 0, ring, label, status: 'idle', phase: Math.random() * 6.28, blinkAt: 1 + Math.random() * 4 }
+  g.userData = { agentId: agent.id, rig, body: upper, head, eyes, ball: status, arms, elbows, hips, knees, props: { cig, cup, food, cue }, cigTip, stand: 0, ring, label, status: 'idle', phase: Math.random() * 6.28, blinkAt: 1 + Math.random() * 4 }
   g.traverse(o => { if (o.isMesh) o.userData.agentId = agent.id })
   return g
 }

@@ -168,6 +168,24 @@ export function floorMaterial(kind, color, w, d) {
         c.fillStyle = shade(color, 0.72); c.fillRect(0, p * 64, W, 2)
         const jx = R() * W; c.fillRect(jx, p * 64, 2, 64)
       }
+    } else if (kind === 'herring') { // parke (balıksırtı/basket örgü)
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+        const horiz = (i + j) % 2 === 0
+        for (let k = 0; k < 2; k++) {
+          c.fillStyle = shade(color, 0.86 + R() * 0.24)
+          const x = i * 32 + (horiz ? 0 : k * 16), y = j * 32 + (horiz ? k * 16 : 0), w = horiz ? 32 : 16, h = horiz ? 16 : 32
+          c.fillRect(x, y, w, h)
+          c.strokeStyle = shade(color, 0.6); c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
+          for (let q = 0; q < 3; q++) { c.fillStyle = shade(color, 0.8); c.fillRect(x + R() * (w - 8), y + R() * (h - 2), 6, 1) }
+        }
+      }
+    } else if (kind === 'servertile') { // yükseltilmiş zemin karoları
+      c.fillStyle = css(color); c.fillRect(0, 0, W, H)
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        c.strokeStyle = shade(color, 0.6); c.lineWidth = 2; c.strokeRect(i * 64 + 1, j * 64 + 1, 62, 62)
+        c.fillStyle = shade(color, 0.75)
+        for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) c.fillRect(i * 64 + 14 + a * 16, j * 64 + 14 + b * 16, 4, 4)
+      }
     } else { // tiles
       for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? shade(color, 0.93) : css(color); c.fillRect(i * 128, j * 128, 128, 128) }
       c.strokeStyle = shade(color, 0.8); c.lineWidth = 3
@@ -178,7 +196,7 @@ export function floorMaterial(kind, color, w, d) {
   t.needsUpdate = true
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.repeat.set(w / 2, d / 2)
-  return new THREE.MeshStandardMaterial({ map: t, roughness: kind === 'tiles' ? 0.4 : 0.9, metalness: 0 })
+  return new THREE.MeshStandardMaterial({ map: t, roughness: kind === 'tiles' || kind === 'servertile' ? 0.4 : 0.9, metalness: 0 })
 }
 
 // ======================= Ofis mobilyası =======================
@@ -462,15 +480,19 @@ export function makeRug(w, d, color) {
   g.add(b)
   return g
 }
-export function makeDoorFrame(horiz) {
+export function makeDoorFrame(horiz, width = 2.2, leaves = true) {
   const g = new THREE.Group()
-  for (const s of [-1, 1]) g.add(box(0.08, 1.38, 0.26, 0xb98d62, { x: s * 1.14, r: 0.02 }))
-  g.add(box(2.36, 0.08, 0.26, 0xb98d62, { y: 1.36, r: 0.02 }))
-  const leaf = box(1.0, 1.28, 0.06, 0xd9b48a, { y: 0, r: 0.02 })
-  leaf.geometry.translate(0.5, 0, 0)
-  leaf.position.set(-1.08, 0.64, 0)
-  leaf.rotation.y = -1.25
-  g.add(leaf)
+  const hw = width / 2
+  for (const s of [-1, 1]) g.add(box(0.08, 1.38, 0.26, 0xb98d62, { x: s * (hw + 0.04), r: 0.02 }))
+  g.add(box(width + 0.16, 0.08, 0.26, 0xb98d62, { y: 1.36, r: 0.02 }))
+  const leafList = !leaves ? [] : width > 2.6 ? [[-1, hw - 0.05], [1, hw - 0.05]] : [[-1, 1.0]]
+  for (const [side, w] of leafList) {
+    const leaf = box(w, 1.28, 0.06, 0xd9b48a, { y: 0, r: 0.02 })
+    leaf.geometry.translate(side * w / 2, 0, 0)
+    leaf.position.set(side * (hw - 0.02), 0.64, 0)
+    leaf.rotation.y = side * -1.25
+    g.add(leaf)
+  }
   g.add(sphere(0.04, 0xffd166, { x: -0.18, y: 0.7, z: 0.3, detail: 0 }))
   if (!horiz) g.rotation.y = Math.PI / 2
   return g
@@ -480,6 +502,85 @@ export function makeLogoSign() {
   g.add(box(2.6, 0.8, 0.1, 0xf08aa8, { y: 1.0, r: 0.05 }))
   g.add(plane(2.4, 0.6, new THREE.MeshBasicMaterial({ map: boardTexture('logo'), toneMapped: false }), { y: 1.4, z: 0.06 }))
   for (const s of [-1, 1]) g.add(box(0.07, 1.0, 0.07, 0x9aa3b5, { x: s * 1.2 }))
+  return g
+}
+
+// ---- salon / sunucu / resepsiyon mobilyası ----
+export function makePool() {
+  const g = new THREE.Group()
+  const wood = 0x4a2f20
+  g.add(box(2.9, 0.3, 1.7, wood, { y: 0.6, r: 0.08 }))
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.24, 0.62, 0.24, 0x3a2418, { x: sx * 1.25, z: sz * 0.68 }))
+  g.add(plane(2.5, 1.3, mat(0x1f7a4a, { flatShading: false, roughness: 1 }), { y: 0.905, rx: -Math.PI / 2 }))
+  g.add(box(2.9, 0.1, 0.2, wood, { y: 0.9, z: 0.75, r: 0.03 })); g.add(box(2.9, 0.1, 0.2, wood, { y: 0.9, z: -0.75, r: 0.03 }))
+  g.add(box(0.2, 0.1, 1.3, wood, { y: 0.9, x: 1.35, r: 0.03 })); g.add(box(0.2, 0.1, 1.3, wood, { y: 0.9, x: -1.35, r: 0.03 }))
+  for (const [x, z] of [[-1.3, -0.65], [1.3, -0.65], [-1.3, 0.65], [1.3, 0.65], [0, -0.7], [0, 0.7]]) g.add(cyl(0.07, 0.07, 0.02, 0x111111, { x, z, y: 0.91, seg: 8, shadow: false }))
+  const cols = [0xffd166, 0x4a7cff, 0xff6b6b, 0x7a3fb5, 0xff9f5a, 0x2e8b57, 0x8b1a1a, 0x111111]
+  let k = 0
+  for (let r = 0; r < 4; r++) for (let c = 0; c <= r; c++) g.add(sphere(0.032, cols[(k++) % 8], { x: 0.55 + r * 0.06, y: 0.94, z: (c - r / 2) * 0.065, detail: 0 }))
+  g.add(sphere(0.032, 0xffffff, { x: -0.7, y: 0.94, z: 0.05, detail: 0 }))
+  return g
+}
+export function makeFoosball() {
+  const g = new THREE.Group()
+  g.add(box(1.8, 0.34, 0.9, 0x2a5fa8, { y: 0.62, r: 0.05 }))
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.12, 0.62, 0.12, 0x20232d, { x: sx * 0.8, z: sz * 0.36 }))
+  g.add(plane(1.6, 0.7, mat(0x2e9a5a, { flatShading: false }), { y: 0.965, rx: -Math.PI / 2 }))
+  for (let i = 0; i < 4; i++) {
+    const x = -0.55 + i * 0.37
+    const rod = cyl(0.012, 0.012, 1.3, 0xb8bcc8, { x, y: 1.02, z: 0, seg: 6 }); rod.rotation.x = Math.PI / 2; g.add(rod)
+    g.add(box(0.04, 0.05, 0.24, 0xffffff, { x, y: 1.15, z: 0.68, shadow: false }))
+    for (const z of [-0.18, 0.18]) g.add(box(0.07, 0.14, 0.05, i % 2 ? 0xe74c3c : 0xf1c40f, { x, y: 0.92, z, shadow: false }))
+  }
+  return g
+}
+export function makeRack(seed = 1) {
+  const g = new THREE.Group()
+  g.add(box(0.9, 2.0, 0.9, 0x1d2029, { r: 0.04 }))
+  const tex = ctex('rack:' + (seed % 5), 128, 256, (c, w, h, R) => {
+    c.fillStyle = '#12151c'; c.fillRect(0, 0, w, h)
+    for (let y = 8; y < h - 8; y += 14) {
+      c.fillStyle = '#232a36'; c.fillRect(6, y, w - 12, 10)
+      for (let x = 12; x < w - 12; x += 10) { if (R() > 0.35) { c.fillStyle = ['#38e07a', '#38e07a', '#ffb02e', '#4aa8ff'][Math.floor(R() * 4)]; c.fillRect(x, y + 3, 4, 4) } }
+    }
+  })
+  g.add(plane(0.84, 1.9, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), { y: 1.0, z: 0.455 }))
+  return g
+}
+export function makeRecDesk() {
+  const g = new THREE.Group()
+  g.add(box(4.2, 1.05, 0.9, 0x6b4a32, { r: 0.05 }))
+  for (let i = 0; i < 14; i++) g.add(box(0.06, 0.95, 0.03, 0x4a3022, { x: -1.95 + i * 0.3, y: 0.05, z: 0.46, shadow: false }))
+  g.add(box(4.5, 0.08, 1.3, 0xefe6d8, { y: 1.05, r: 0.04 }))
+  g.add(box(0.7, 0.04, 0.3, 0x2c3140, { x: -1, y: 1.13, z: -0.15 })); g.add(box(0.5, 0.3, 0.04, 0x2c3140, { x: -1, y: 1.17, z: -0.2 }))
+  g.add(cyl(0.07, 0.07, 0.05, 0xffd166, { x: 1.1, y: 1.13, z: 0.2, seg: 10 }))
+  return g
+}
+export function makeBar(w = 5) {
+  const g = new THREE.Group()
+  g.add(box(w, 1.05, 0.8, 0x3a2418, { r: 0.04 }))
+  g.add(box(w + 0.1, 0.08, 0.95, 0xe9e4da, { y: 1.05, r: 0.03 }))
+  const cols = [0x4cc38a, 0xff6b6b, 0xffd166, 0x79c0ff]
+  for (let i = 0; i < 5; i++) g.add(cyl(0.04, 0.045, 0.28, cols[i % 4], { x: -w / 2 + 0.6 + i * 0.5, y: 1.13, z: -0.15, seg: 6, shadow: false }))
+  return g
+}
+export function makeWallTV(w = 1.6, h = 0.9, kind = 'chart') {
+  const g = new THREE.Group()
+  g.add(box(w + 0.08, h + 0.08, 0.05, 0x14161c, { y: -h / 2 - 0.04, r: 0.02 }))
+  g.add(plane(w, h, new THREE.MeshBasicMaterial({ map: screenTexture(kind), toneMapped: false }), { y: 0, z: 0.03 }))
+  return g
+}
+export function makePartition(len = 1.0, h = 1.15, color = 0x6f7f96) {
+  const g = new THREE.Group()
+  g.add(box(0.06, h, len, color, { r: 0.02 }))
+  g.add(box(0.09, 0.05, len + 0.02, 0x2c3140, { y: h, r: 0.01 }))
+  return g
+}
+export function makeCue() {
+  const g = new THREE.Group()
+  const c = cyl(0.012, 0.02, 1.45, 0xd9b48a, { seg: 5, shadow: false }); c.rotation.x = Math.PI / 2; c.position.set(0, 0, 0.45)
+  g.add(c)
+  g.add(box(0.02, 0.02, 0.06, 0x4a7cff, { z: 1.16, shadow: false }))
   return g
 }
 

@@ -13,7 +13,7 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)]
 const angDiff = (a, b) => { let d = (b - a) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d }
 const ease = (cur, tgt, dt, k) => cur + (tgt - cur) * (1 - Math.exp(-dt * k))
 
-const LABEL = { wc: 'Tuvalette', smoke: 'Sigara molasında', coffee: 'Kahve molasında', lunch: 'Öğle arasında' }
+const LABEL = { wc: 'Tuvalette', smoke: 'Sigara molasında', coffee: 'Kahve molasında', lunch: 'Öğle arasında', game: 'Lounge\'da oyun molasında' }
 
 function puffTexture() {
   const cv = document.createElement('canvas')
@@ -80,6 +80,11 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
       const s = free(SPOTS.coffee); if (!s.length) return null
       return { kind, stops: [{ spot: pick(s), dur: rand(5, 8), anim: 'drink' }] }
     }
+    if (kind === 'game') {
+      const s = free(SPOTS.game); if (!s.length) return null
+      const spot = pick(s)
+      return { kind, stops: [{ spot, dur: rand(10, 18), anim: spot.id.startsWith('p') ? 'cue' : 'rod' }] }
+    }
     if (kind === 'lunch') {
       const s = free(SPOTS.lunch); if (!s.length) return null
       return { kind, stops: [{ spot: pick(s), dur: rand(14, 22), anim: 'eat' }] }
@@ -144,6 +149,8 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
       const anim = L.trip.stops[L.stopIdx].anim
       aX = [1.45, 1.45]; eX = [-0.15, -0.15]
       if (anim === 'wash') { aX = [0.95, 0.95]; eX = [-0.6, -0.6]; const w = Math.sin(L.tIn * 9) * 0.12; aX[0] += w; aX[1] -= w }
+      else if (anim === 'cue') { aX = [0.75, 0.45 + Math.sin(L.tIn * 2.2) * 0.12]; eX = [-0.7, -0.15]; aY = [0.35, -0.2] }
+      else if (anim === 'rod') { const w = Math.sin(L.tIn * 6) * 0.15; aX = [0.8 + w, 0.8 - w]; eX = [-0.5, -0.5] }
       else if (anim === 'smoke' || anim === 'drink' || anim === 'eat') {
         const cyc = (L.tIn % (anim === 'smoke' ? 4.5 : 3.6)) / (anim === 'smoke' ? 4.5 : 3.6)
         const up = cyc > 0.5 && cyc < 0.8
@@ -182,7 +189,7 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
             if (trip) { L.ateLunch = true; start(L, trip) } else L.lunchAt += 0.04
           } else if (t >= L.nextBreak && awayCount < 7 && !isLunch()) {
             const r = Math.random()
-            const kind = L.smoker && r < 0.5 ? 'smoke' : r < 0.55 ? 'wc' : r < 0.8 ? 'coffee' : L.smoker ? 'smoke' : 'wc'
+            const kind = L.smoker && r < 0.4 ? 'smoke' : r < 0.5 ? 'wc' : r < 0.72 ? 'coffee' : r < 0.9 ? 'game' : L.smoker ? 'smoke' : 'wc'
             const trip = plan(kind) ?? plan('wc')
             if (trip) start(L, trip)
             else L.nextBreak = t + 5
@@ -278,6 +285,7 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
       u.props.cig.visible = anim === 'smoke'
       u.props.cup.visible = anim === 'drink'
       u.props.food.visible = anim === 'eat'
+      if (u.props.cue) u.props.cue.visible = anim === 'cue'
       if (anim === 'smoke') {
         L.puffT = (L.puffT ?? 0) - dt
         if (L.up && L.puffT <= 0) { u.cigTip.getWorldPosition(tip); emit(tip, false); L.puffT = 0.45 }

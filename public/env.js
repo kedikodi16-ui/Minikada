@@ -10,7 +10,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 export const QUALITY = {
   low: { shadow: 1024, pr: 1.25, trees: 200, bloom: false, lights: 3, name: 'Düşük' },
   med: { shadow: 2048, pr: 1.5, trees: 420, bloom: false, lights: 5, name: 'Orta' },
-  high: { shadow: 4096, pr: 2, trees: 760, bloom: true, lights: 7, name: 'Yüksek' },
+  high: { shadow: 4096, pr: 2, trees: 760, bloom: true, lights: 9, name: 'Yüksek' },
 }
 export function pickQuality() {
   let q = null
@@ -90,7 +90,7 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
   const sun = new THREE.DirectionalLight(0xfff4e0, 2.1)
   sun.castShadow = true
   sun.shadow.mapSize.set(Q.shadow, Q.shadow)
-  Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 30, bottom: -30, near: 1, far: 140 })
+  Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 34, bottom: -34, near: 1, far: 160 })
   sun.shadow.bias = -0.0004
   sun.shadow.normalBias = 0.03
   scene.add(hemi, sun, sun.target)
@@ -140,7 +140,7 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
     const trunk = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x5b3f2c, roughness: 1, flatShading: true }), N)
     const R = rng(11), m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color()
     let n = 0
-    const keepOut = (x, z) => x > -7 && x < FLOOR.w + 12 && z > -7 && z < south + 12.5 // bina + teras + yol
+    const keepOut = (x, z) => x > -14 && x < FLOOR.w + 9 && z > -8 && z < south + 12.5 // bina + teras + yol
     for (let tries = 0; n < N && tries < N * 12; tries++) {
       const x = -90 + R() * (FLOOR.w + 180), z = -80 + R() * (FLOOR.d + 150)
       if (keepOut(x, z)) continue
@@ -181,7 +181,7 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
     return g
   }
   for (let x = -14; x <= FLOOR.w + 14; x += 12) streetLamp(x, south + 5.5, Math.PI) // yola bakan kollu
-  for (const x of [8, 30]) { // bank
+  for (const x of [14, 46]) { // bank
     const b = new THREE.Group()
     const seat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 0.5), new THREE.MeshStandardMaterial({ color: 0x9a6b43, roughness: 0.9 })); seat.position.y = 0.5
     const back = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.45, 0.07), seat.material); back.position.set(0, 0.8, 0.22)
@@ -198,7 +198,7 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
     }
   }
   { // giriş saçağı + tabela (resepsiyonun güney cephesi)
-    const x0 = 4
+    const x0 = 7 // giriş: resepsiyon güney kapısı
     const roof = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.18, 3.0), new THREE.MeshStandardMaterial({ color: 0x424a5c, roughness: 0.6 })); roof.position.set(x0, 2.7, south + 1.6); roof.castShadow = true
     scene.add(roof)
     for (const dx of [-2.9, 2.9]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.7, 8), poleMat); post.position.set(x0 + dx, 1.35, south + 2.9); scene.add(post) }
@@ -281,7 +281,7 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
     sunPos.set(center.x + Math.cos(a * Math.PI) * -45, 14 + el * 38, center.z + 22)
     sun.position.copy(sunPos)
     renderer.toneMappingExposure = k.exp
-    for (const l of interior) l.intensity = k.interior * 26
+    for (const l of interior) l.intensity = k.interior * 40
     for (const s of lampGlows) s.material.opacity = k.lamps * 0.55
     for (const { m, base, min, basic } of glowMats) {
       const f = min + (1 - min) * k.lamps

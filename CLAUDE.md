@@ -27,5 +27,6 @@
 ## Yapı
 - `server.js`: Express (yalnızca 127.0.0.1) + `/api/agents`.
 - `bin/agent-office.js`: start/stop/status/list/rename/reset.
-- `public/`: Three.js uygulaması. `layout.js` kat planı, `models.js` modeller, `nav.js` yürüme grafiği, `life.js` mola davranışı, `office.js` sahne.
-- Yürüme yolları `nav.js` içindeki düğümlerle sınırlıdır; mobilya/duvar ekleyince yolları da kontrol et.
+- `public/`: Three.js uygulaması. `layout.js` kat planı (TEK veri kaynağı: odalar, duvarlar, kapılar, masalar, mobilya ayak izleri), `building.js` bina çizimi, `models.js` modeller, `humans.js` insan karakterler, `env.js` dış ortam/gün-gece/kalite/statik birleştirme, `nav.js` yürüme grafiği, `life.js` mola davranışı, `office.js` sahne.
+- Yürüme yolları `nav.js` içindeki düğümlerle sınırlıdır; mobilya/duvar/oda ekleyince `layout.js`'i güncelle ve **`node scripts/check-nav.mjs`** çalıştır (kenar↔duvar/mobilya çakışması, tüm koltuklardan tüm noktalara rota).
+- Görünüm: `?q=low|med|high` (kalite), `?t=19.5` (ofis saati), `?style=robot` (eski robotlar); HUD'da Oto/Gündüz/Gece.
