@@ -39,7 +39,16 @@ Değişiklikler `~/.agent-office/agents.json` dosyasında saklanır (depodaki ko
 ## Ajanlara görev verme (gerçek alt agentlar)
 Bir robotu seçin, görevi yazın, **Başlat**'a basın. Sunucu o robot için Claude Agent SDK ile gerçek bir agent çalıştırır; adımlar canlı log olarak, sonuç robotun üstünde balon ve panelde görünür. Görevdeki robot masasında çalışır, mola vermez.
 
-**Paketli ikili yoksa (ör. Android/Termux, bazı ARM/Alpine cihazlar):** SDK'nın kendi Claude Code ikilisi o platform için yoktur ("Native CLI binary for … not found"). Ofis bu durumda sisteminizde kurulu `claude` komutunu (PATH'te) otomatik kullanır. Yoksa önce Claude Code'u kurun (`npm install -g @anthropic-ai/claude-code`) ya da yolunu verin: `AGENT_OFFICE_CLAUDE=/yol/claude agent-office start`. Hiçbiri olmazsa görev, nedenini yazan bir hata verir; `agent-office start --sim` ile yine de ofisi denersiniz.
+**Android / Termux** (ve paketli Claude Code ikilisi çalışmayan diğer cihazlar): yeni Claude Code sürümleri yalnızca yerel (glibc/musl) ikili olarak gelir; Termux'ta "Native CLI binary … not found" ya da "native binary … failed to launch" hatası verir. Çözüm: Claude Code'un düz JavaScript olarak gelen son sürümü (**2.1.112**, Node 18+ ile çalışır) ofisin kendi klasörüne kurulur:
+
+```bash
+pkg install nodejs git ripgrep          # Termux
+git clone -b agent-office https://github.com/kedikodi16-ui/Minikada.git agent-office && cd agent-office
+./install.sh                            # Termux'u algılar ve uyumlu Claude Code'u otomatik kurar
+agent-office claude                     # açılan ekranda /login ile giriş yapın, sonra çıkın
+agent-office
+```
+Elle kurmak/denetlemek için: `agent-office setup-claude` ve `agent-office doctor`. Ofis önce paketli ikiliyi dener, çalışmazsa bu JS sürümünü, sonra PATH'teki `claude`'u (ya da `AGENT_OFFICE_CLAUDE=/yol/claude`). Not: bu eski bir sürüm olduğu için en yeni Claude Code özellikleri yoktur; ofisin kullandığı her şey (araç yetkileri, izin soruları, otomatik mod, iptal) bu ortamda 2.1.112 ile denendi ama **gerçek bir Android cihazda denenmedi**. Yine olmazsa `agent-office start --sim` ile simülasyonda kullanabilirsiniz.
 
 **Kimlik:** Claude Code'a giriş yaptıysanız (`claude`) başka bir şey gerekmez; yoksa `ANTHROPIC_API_KEY` tanımlayın. Giriş yoksa görev hata verir ve nedenini panelde yazar. Hiç gerçek agent çalıştırmadan denemek için: `agent-office start --sim`.
 

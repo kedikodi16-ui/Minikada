@@ -16,6 +16,12 @@ else
   echo "  npm link izin istedi; komut yerine şunu kullanın: node $(pwd)/bin/agent-office.js"
 fi
 
+if [ "$(uname -o 2>/dev/null)" = "Android" ] || [ -n "${TERMUX_VERSION:-}" ]; then
+  echo "→ Android/Termux algılandı: uyumlu Claude Code (düz JavaScript sürümü) kuruluyor"
+  if node bin/agent-office.js setup-claude; then echo "  giriş için: agent-office claude   (açılan ekranda /login)"; else echo "  kurulamadı; sonra elle deneyin: agent-office setup-claude"; fi
+  command -v rg >/dev/null 2>&1 || echo "  ipucu: Grep aracı için  pkg install ripgrep"
+fi
+
 echo "→ Claude Code için /ofis komutu ekleniyor"
 mkdir -p "$HOME/.claude/commands"
 cat > "$HOME/.claude/commands/ofis.md" <<CMD

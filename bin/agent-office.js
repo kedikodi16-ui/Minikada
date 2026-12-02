@@ -6,6 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { AGENTS } from '../public/agents-data.js'
 import { home, readOverrides, writeOverrides, sanitize } from '../lib/store.js'
+import { hasJsCli, jsCli, jsEnv, installJsCli, isAndroid, version, JS_VERSION } from '../lib/claude-js.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const port = Number(process.env.PORT || 3000)
@@ -87,6 +88,23 @@ else if (cmd === 'stop') {
   const a = find(args[0] ?? '')
   const all = readOverrides(); delete all[a.id]; writeOverrides(all)
   console.log(`${a.id}: varsayılana döndü`)
+} else if (cmd === 'setup-claude') {
+  console.log(`Uyumlu Claude Code (${JS_VERSION}, düz JavaScript) kuruluyor → ${path.dirname(jsCli())}`)
+  if (!installJsCli()) { console.error('Kurulum başarısız (npm/ağ hatası)'); process.exit(1) }
+  console.log(`Kuruldu: ${version(jsCli()) ?? '?'}\nŞimdi giriş yapın:  agent-office claude   (açılan ekranda /login)`)
+} else if (cmd === 'claude') {
+  // Claude Code'u doğrudan çalıştır (giriş için). Yerel JS sürümü varsa onu, yoksa PATH'teki `claude`'u kullanır.
+  const useJs = hasJsCli()
+  const r = spawnSync(useJs ? process.execPath : 'claude', useJs ? [jsCli(), ...args] : args, { stdio: 'inherit', env: useJs ? jsEnv() : process.env })
+  process.exit(r.status ?? 1)
+} else if (cmd === 'doctor') {
+  const sdkNative = fs.readdirSync(path.join(root, 'node_modules/@anthropic-ai')).some(d => d.startsWith('claude-agent-sdk-') )
+  const sys = spawnSync('claude', ['--version'], { encoding: 'utf8' })
+  console.log(`platform: ${process.platform}/${process.arch}${isAndroid() ? ' (Android/Termux)' : ''}  node: ${process.version}`)
+  console.log(`paketli SDK ikilisi: ${sdkNative ? 'var' : 'yok'}`)
+  console.log(`sistemdeki claude: ${sys.status === 0 ? String(sys.stdout).trim() : 'yok ya da çalışmıyor'}`)
+  console.log(`yerel JS Claude Code: ${hasJsCli() ? (version(jsCli()) ?? 'kurulu ama çalışmıyor') : 'kurulu değil (agent-office setup-claude)'}`)
+  if (!sdkNative && !hasJsCli() && sys.status !== 0) console.log('→ Gerçek agent için: agent-office setup-claude  (sonra: agent-office claude → /login)')
 } else {
-  console.log('kullanım: agent-office [start|stop|status|list|rename <id|ad> "<ad>" ["<rol>"]|reset <id|ad>]')
+  console.log('kullanım: agent-office [start|stop|status|list|rename <id|ad> "<ad>" ["<rol>"]|reset <id|ad>|setup-claude|claude|doctor]')
 }
