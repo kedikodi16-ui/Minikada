@@ -48,12 +48,15 @@ export const DESKS = {
 // Batı terası (sigara alanı): koridorun batı ucundaki kapıdan çıkılır
 export const TERRACE = { x: -7, z: 8.5, w: 7, d: 6, doorZ: 11.5, ashtray: [-3.6, 11.5] }
 
+// Teras korkulukları (yalnızca çarpışma; çizimi building.js yapar): [x1, z1, x2, z2]
+export const RAILS = [[-7, 8.5, 0, 8.5], [-7, 14.5, 0, 14.5], [-7, 8.5, -7, 14.5]]
+
 // Mobilya ayak izleri (w × d, ry = 0 iken). Yürüme denetimi (scripts/check-nav.mjs) bunları engel sayar.
 export const FOOT = {
   plant: [0.7, 0.7], lamp: [0.4, 0.4], bookcase: [2.0, 0.45], sofa: [2.2, 0.9], table: [1.6, 1.0], coffeetable: [1.2, 0.7],
   rack: [0.9, 0.9], counter: [3, 0.75], fridge: [0.9, 0.8], vending: [1.0, 0.8], pool: [2.9, 1.7], foos: [1.8, 0.9],
   recdesk: [4.5, 1.3], bar: [5, 0.95], stool: [0.5, 0.5], cooler: [0.5, 0.45], printer: [0.9, 0.7], toilet: [0.6, 0.6],
-  sink: [0.7, 0.5], partition: [0.1, 1.0], chair: [0.6, 0.6], bench: [2.0, 0.6], panel: [1.4, 0.06], tv: [0, 0], rug: [0, 0], sign: [2.6, 0.2],
+  sink: [0.7, 0.5], ashtray: [0.5, 0.5], partition: [0.1, 1.0], chair: [0.6, 0.6], bench: [2.0, 0.6], panel: [1.4, 0.06], tv: [0, 0], rug: [0, 0], sign: [2.6, 0.2],
 }
 // [tür, x, z, ry, seçenekler]  (seçenekler: w/d ayak izi ve model parametreleri)
 const F = (t, x, z, ry = 0, o = {}) => ({ t, x, z, ry, ...o })
@@ -85,6 +88,8 @@ export const FURN = [
   // açık ofis: masaların yan bölmeleri
   ...Object.values(DESKS).flatMap(list => list.filter(([, z]) => z > 14).flatMap(([x, z]) => [F('partition', x - 1.15, z, 0, { len: 1.0 }), F('partition', x + 1.15, z, 0, { len: 1.0 })])),
   F('cooler', 63.2, 19), F('cooler', 37.2, 36.8), F('printer', 62.6, 36.9, PI), F('plant', 63.2, 15.0), F('plant', 63.2, 37.0, 0, { kind: 2 }), F('plant', 36.8, 37.2, 0, { kind: 1 }), F('tv', 63.9, 27.5, -PI / 2, { w: 2.4, y: 1.8, kind: 'chart' }),
+  // teras
+  F('ashtray', -3.6, 11.5), F('bench', -5.4, 9.3, 0, { w: 2.0 }), F('bench', -5.4, 13.7, PI, { w: 2.0 }), F('plant', -6.3, 9.3), F('plant', -6.3, 13.7, 0, { kind: 1 }),
   // koridor
   F('cooler', 12, 13.3), F('bench', 20, 13.5, 0), F('bench', 45, 13.5, 0), F('plant', 33, 13.4, 0, { kind: 1 }), F('plant', 2.2, 13.4),
 ]

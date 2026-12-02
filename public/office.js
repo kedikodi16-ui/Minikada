@@ -4,6 +4,7 @@ import { FLOOR, ROOMS, DESKS, TERRACE } from './layout.js'
 import { buildBuilding } from './building.js'
 import { AGENTS, ROLES, saveAgent } from './agents.js'
 import { initRoles } from './roles.js'
+import { createWalk } from './walk.js'
 import * as M from './models.js'
 import { createLife } from './life.js'
 import { createTasks } from './tasks.js'
@@ -98,14 +99,13 @@ function renderCard() {
 
 let goalTarget = null
 let goalDist = null
-export function select(id) {
+export function select(id, { focus = true } = {}) {
   if (selectedId) robots.get(selectedId).userData.ring.visible = false
   selectedId = id
   if (id) {
     const r = robots.get(id)
     r.userData.ring.visible = true
-    goalTarget = new THREE.Vector3(r.position.x, 1.0, r.position.z + 0.6)
-    goalDist = 17
+    if (focus) { goalTarget = new THREE.Vector3(r.position.x, 1.0, r.position.z + 0.6); goalDist = 17 } // gezerken kamera oynamaz
   }
   renderCard()
   tasks?.render()
@@ -209,6 +209,10 @@ const ray = new THREE.Raycaster()
 const pt = new THREE.Vector2()
 const pickables = []
 robots.forEach(r => r.traverse(o => { if (o.isMesh && o !== r.userData.ring) pickables.push(o) }))
+
+// ---------- Ofiste gezme (birinci şahıs) ----------
+const walk = createWalk({ camera, canvas, controls, robots, pickables, nameOf: id => byId[id].name, onTalk: id => select(id, { focus: false }), onChange: on => { $('walk-btn').textContent = on ? '⬅ Gezmeyi bitir' : '🚶 Gez'; if (on) goalTarget = null } })
+$('walk-btn').addEventListener('click', () => (walk.active ? walk.exit() : walk.enter()))
 function pick(ev) {
   const rc = canvas.getBoundingClientRect()
   pt.set(((ev.clientX - rc.left) / rc.width) * 2 - 1, -((ev.clientY - rc.top) / rc.height) * 2 + 1)
@@ -258,7 +262,7 @@ function frame() {
   const t = timer.getElapsed()
   const dt = Math.min(timer.getDelta(), 0.1)
 
-  if (goalTarget) {
+  if (goalTarget && !walk.active) {
     controls.target.lerp(goalTarget, 0.07)
     tmp.copy(camera.position).sub(controls.target)
     const len = tmp.length()
@@ -266,14 +270,15 @@ function frame() {
     camera.position.copy(controls.target).add(tmp)
     if (controls.target.distanceTo(goalTarget) < 0.02 && Math.abs(len - goalDist) < 0.05) goalTarget = null
   }
-  controls.update()
+  if (!walk.active) controls.update()
+  walk.update(dt)
 
   life.update(t, dt)
   for (const [id, b] of bubbles) if (performance.now() > b.until) { robots.get(id).remove(b.sprite); b.sprite.material.map.dispose(); b.sprite.material.dispose(); bubbles.delete(id) }
   if (selectedId) {
     const p = life.position(selectedId)
     if (p && life.isAway(selectedId)) {
-      if (lastSel) { tmp.copy(p).sub(lastSel); tmp.y = 0; controls.target.add(tmp); camera.position.add(tmp) }
+      if (lastSel && !walk.active) { tmp.copy(p).sub(lastSel); tmp.y = 0; controls.target.add(tmp); camera.position.add(tmp) }
       lastSel = (lastSel ?? new THREE.Vector3()).copy(p)
     } else lastSel = null
   } else lastSel = null
@@ -321,5 +326,5 @@ if (new URLSearchParams(location.search).has('demo')) {
   const ids = AGENTS.map(a => a.id)
   ids.forEach((id, i) => setStatus(id, i % 5 === 0 ? 'working' : i % 7 === 0 ? 'done' : 'idle'))
 }
-window.__office = { select, home, setStatus, robots, camera, controls, AGENTS, life, env, renderer, scene, mergeInfo }
+window.__office = { select, home, walk, setStatus, robots, camera, controls, AGENTS, life, env, renderer, scene, mergeInfo }
 document.body.dataset.ready = '1'

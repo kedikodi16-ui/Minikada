@@ -78,3 +78,6 @@ Bir robotu seçin, görevi yazın, **Başlat**'a basın. Sunucu o robot için Cl
 **Not:** Çalışma klasörü ajanın başlangıç dizinidir, güvenlik sınırı değildir; *İzinli* okuma araçları (Dosya oku/Ara/Bul) klasör dışındaki dosyaları da okuyabilir. Hassas dosyalar için bu araçları *Sor* ya da *Kapalı* yapın.
 
 **Güvenlik:** sunucu yalnızca `127.0.0.1`'e bağlanır; başka sitelerden gelen istekler (Origin/Host kontrolü) reddedilir. Ajanlar yalnızca sizin verdiğiniz araçları kullanabilir, kullanıcı genel Claude ayarları (`~/.claude/settings.json`) bu izinleri değiştirmez. "Tam yetki" verdiğiniz ajan seçtiğiniz klasörde dosya yazabilir ve komut çalıştırabilir; klasörü buna göre seçin.
+
+## Ofiste gezme
+HUD'daki **🚶 Gez** düğmesiyle ofise birinci şahıs girersin: WASD/ok tuşları yürür, Shift koşar, fare (ekrana tıkla) ya da ←/→ ile bakılır, bir ajana bakıp **E**/tık ile kartı açılır, **Esc** çıkar. Dokunmatik cihazda sanal joystick vardır.

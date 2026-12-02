@@ -32,4 +32,5 @@
 - `bin/agent-office.js`: start/stop/status/list/rename/reset.
 - `public/`: Three.js uygulaması. `layout.js` kat planı (TEK veri kaynağı: odalar, duvarlar, kapılar, masalar, mobilya ayak izleri), `building.js` bina çizimi, `models.js` modeller, `humans.js` insan karakterler, `env.js` dış ortam/gün-gece/kalite/statik birleştirme, `nav.js` yürüme grafiği, `life.js` mola davranışı, `office.js` sahne.
 - Yürüme yolları `nav.js` içindeki düğümlerle sınırlıdır; mobilya/duvar/oda ekleyince `layout.js`'i güncelle ve **`node scripts/check-nav.mjs`** çalıştır (kenar↔duvar/mobilya çakışması, tüm koltuklardan tüm noktalara rota).
+- Gezme modu: `public/walk.js` (birinci şahıs, HUD'daki 🚶 Gez düğmesi; WASD/ok, Shift koş, E/tık ajanla konuş, Esc çık; dokunmatikte joystick). Çarpışma `public/collision.js` (layout.js'ten; check-nav ile ortak).
 - Görünüm: `?q=low|med|high` (kalite), `?t=19.5` (ofis saati), `?style=robot` (eski robotlar); HUD'da Oto/Gündüz/Gece.

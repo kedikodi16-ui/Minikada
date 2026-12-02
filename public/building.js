@@ -118,6 +118,7 @@ export function buildBuilding({ scene }) {
     const { t, x, z, ry = 0 } = f
     switch (t) {
       case 'plant': put(M.makePlant(1.0 + (f.kind === 1 ? 0.25 : 0), f.kind ?? 0), x, z, ry); break
+      case 'ashtray': put(M.makeAshtray(), x, z, ry); break
       case 'lamp': put(M.makeLamp(), x, z, ry); break
       case 'bookcase': put(M.makeBookcase(f.w ?? 2, 1.9, Math.round(x * 7 + z)), x, z, ry); break
       case 'sofa': put(M.makeSofa(f.w ?? 2.2, f.color ?? (z > 14 ? 0xc9788f : 0xe99a8a)), x, z, ry); break
@@ -165,10 +166,6 @@ export function buildBuilding({ scene }) {
     rail(T.w, 0.08, T.x + T.w / 2, T.z + 0.05); rail(T.w, 0.08, T.x + T.w / 2, T.z + T.d - 0.05); rail(0.08, T.d, T.x + 0.05, T.z + T.d / 2)
     for (let i = 0; i <= T.w; i++) for (const z of [T.z + 0.05, T.z + T.d - 0.05]) add(M.box(0.06, 0.9, 0.06, 0xc3ccdc, { x: T.x + 0.05 + i * (T.w - 0.1) / T.w, z, y: 0, r: 0.01 }))
     for (let i = 0; i <= 6; i++) add(M.box(0.06, 0.9, 0.06, 0xc3ccdc, { x: T.x + 0.05, z: T.z + 0.05 + (i * (T.d - 0.1)) / 6, y: 0, r: 0.01 }))
-    put(M.makeAshtray(), T.ashtray[0], T.ashtray[1])
-    put(M.makeBench(2.0), -5.4, T.z + 0.8, 0)
-    put(M.makeBench(2.0), -5.4, T.z + T.d - 0.8, Math.PI)
-    put(M.makePlant(1.2, 1), T.x + 0.7, T.z + 0.8); put(M.makePlant(1.0, 0), T.x + 0.7, T.z + T.d - 0.8)
     const lab = M.makeRoomLabel('Sigara Alanı'); lab.scale.setScalar(0.62); lab.position.set(T.x + 3.4, 0.07, T.z + T.d - 1.5); add(lab)
   }
   return { chairs, roomById }

@@ -1,38 +1,16 @@
 // Yürüme grafiğini kat planına karşı denetler: kenarlar duvar ve mobilya ayak izinden geçmemeli, her koltuktan her noktaya rota olmalı.
 // Kullanım: node scripts/check-nav.mjs   (hata varsa çıkış kodu 1)
 import { nodes, edges, route, SPOTS } from '../public/nav.js'
-import { WALLS, FURN, FOOT, DESKS, COL_X, ROW_Z } from '../public/layout.js'
+import { DESKS } from '../public/layout.js'
+import { obstacleRects } from '../public/collision.js'
 import { AGENTS } from '../public/agents-data.js'
 
 const R = 0.4 // robot yarıçapı
-const WALL_T = 0.22
 let bad = 0
 const fail = msg => { bad++; console.log('✗', msg) }
 
-// ---- engeller: dikdörtgenler [minx, minz, maxx, maxz, ad] ----
-const rects = []
-// duvar parçaları (kapı boşlukları hariç)
-for (const w of WALLS) {
-  const horiz = w.z1 === w.z2
-  const a = horiz ? w.x1 : w.z1, b = horiz ? w.x2 : w.z2
-  const doors = (w.doors ?? []).map(d => [d.at - d.w / 2, d.at + d.w / 2]).sort((p, q) => p[0] - q[0])
-  let from = a
-  const segs = []
-  for (const [s, e] of doors) { segs.push([from, s]); from = e }
-  segs.push([from, b])
-  for (const [s, e] of segs) {
-    if (e - s < 0.01) continue
-    rects.push(horiz ? [s - WALL_T / 2, w.z1 - WALL_T / 2, e + WALL_T / 2, w.z1 + WALL_T / 2, `duvar(${w.x1},${w.z1})-(${w.x2},${w.z2})`] : [w.x1 - WALL_T / 2, s - WALL_T / 2, w.x1 + WALL_T / 2, e + WALL_T / 2, `duvar(${w.x1},${w.z1})-(${w.x2},${w.z2})`])
-  }
-}
-// mobilya
-const obstacle = (x, z, w, d, ry, name) => {
-  const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry))
-  const hw = (w * c + d * s) / 2, hd = (w * s + d * c) / 2
-  if (hw > 0 && hd > 0) rects.push([x - hw, z - hd, x + hw, z + hd, name])
-}
-for (const f of FURN) { if (f.t === 'rug' || f.t === 'stool') continue; /* halı: zemin; tabure: oturma hedefi */ const [w0, d0] = FOOT[f.t] ?? [0, 0]; obstacle(f.x, f.z, f.w ?? w0, f.d ?? d0, f.ry ?? 0, `${f.t}(${f.x},${f.z})`) }
-for (const [room, list] of Object.entries(DESKS)) list.forEach(([x, z], i) => obstacle(x, z, 2.2, 1.0, 0, `masa ${room}#${i}`))
+// ---- engeller (collision.js ile ortak): [minx, minz, maxx, maxz, ad] ----
+const rects = obstacleRects({ stools: false }) // tabure: oturma hedefi
 
 // düz çizgi ile dikdörtgen (r kadar şişirilmiş) kesişimi
 function hits(a, b, rc, pad) {
