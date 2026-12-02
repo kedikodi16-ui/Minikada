@@ -1,73 +1,50 @@
 // Gezinme: robotlar kat planından (layout.js + collision.js) otomatik üretilen ızgarada A* ile yürür.
 // Elle düğüm/kenar yazılmaz: duvar, kapı ve mobilya engelleri robot yarıçapı kadar şişirilir, yol bu engellerden geçmez.
 // `route(a, b)` düğüm kimliği listesi döndürür (kimlikler `nodes` haritasında konuma çözülür); yol üstü düğümler `w:x,z` olarak eklenir.
-import { FLOOR, DESKS, TERRACE } from './layout.js'
+import { FLOOR, SEATS, PLAN } from './layout.js'
 import { AGENTS } from './agents.js'
 import { obstacleRects } from './collision.js'
 
 export const nodes = new Map() // id -> [x, z]
-const PI = Math.PI
 const N = (id, x, z) => { nodes.set(id, [x, z]); return id }
 
 export const ROBOT_R = 0.32 // yürüyüş payı (gövde yarıçapı)
 
-// ---- koltuklar: ajan masanın kuzeyinde (z - 1.0) oturur ----
+// ---- koltuklar: ajan, planda işaretli sandalye noktasında oturur (SEATS[oda][desk]) ----
+export const seatYaw = new Map() // ajan kimliği -> oturanın baktığı yön
 export function registerSeat(a) {
-  const d = DESKS[a.room]?.[a.desk]
-  if (d) N(`seat:${a.id}`, d[0], d[1] - 1.0)
+  const s = SEATS[a.room]?.[a.desk]
+  if (s) { N(`seat:${a.id}`, s.x, s.z); seatYaw.set(a.id, s.ry) }
 }
 AGENTS.forEach(registerSeat)
 
 // ---- duruş noktaları: face = bakış açısı (0 = güney/+z, π = kuzey, π/2 = doğu, -π/2 = batı) ----
-const S = (id, x, z, face, sit = false) => { N(id, x, z); return { id, node: id, face, ...(sit ? { sit: true } : {}) } }
-const T = TERRACE
-const wcRoom = (i, x0, w, z0) => ({
-  room: i,
-  toilets: [S(`wc${i}:t1`, x0 + 1.7, z0 + 5.0, -PI / 2), S(`wc${i}:t2`, x0 + 1.7, z0 + 7.4, -PI / 2)],
-  sinks: [S(`wc${i}:s1`, x0 + w - 1.75, z0 + 5.0, PI / 2), S(`wc${i}:s2`, x0 + w - 1.75, z0 + 7.4, PI / 2)],
-})
-const k = {
-  A1: S('k:A1', 29.4, 29.5, PI), A2: S('k:A2', 31.8, 29.5, PI), B1: S('k:B1', 36.2, 29.5, PI), B2: S('k:B2', 38.0, 29.5, PI),
-  st1: S('k:stool1', 31.4, 36.0, PI / 2, true), st2: S('k:stool2', 34.6, 36.0, -PI / 2, true),
-  st3: S('k:stool3', 37.9, 36.0, PI / 2, true), st4: S('k:stool4', 41.1, 36.0, -PI / 2, true),
-  bs1: S('bs1', 40.8, 32.3, PI, true), bs2: S('bs2', 42.5, 32.3, PI, true), bs3: S('bs3', 44.2, 32.3, PI, true),
-}
+const P = PLAN.spots
+const S = (sp, extra = {}) => { N(sp.id, sp.x, sp.z); return { id: sp.id, node: sp.id, face: sp.face, ...(sp.sit ? { sit: true } : {}), ...extra } }
 export const SPOTS = {
-  lunch: [k.st1, k.st2, k.st3, k.st4, k.A1, k.A2, k.B1, k.B2, k.bs1, k.bs2, k.bs3],
-  coffee: [k.B1, k.B2, k.A2],
-  smoke: [
-    S('tr:1', T.x + 2.3, T.doorZ - 1.0, PI / 2), S('tr:2', T.x + 4.5, T.doorZ - 1.0, -PI / 4),
-    S('tr:3', T.x + 2.3, T.doorZ + 1.0, PI * 0.75), S('tr:4', T.x + 4.5, T.doorZ + 1.0, -PI / 2),
-  ],
-  wc: [wcRoom(1, 33, 7.5, 61.5), wcRoom(2, 40.5, 7.5, 61.5)],
-  game: [ // bilardo (p…) ve langırt (f…): işbirliği alanı
-    S('p1N', 6.5, 31.2, 0), S('p1S', 6.5, 34.8, PI), S('p1E', 8.7, 33.0, -PI / 2), S('p1W', 4.3, 33.0, PI / 2),
-    S('p2N', 15.5, 31.2, 0), S('p2S', 15.5, 34.8, PI), S('p2E', 17.7, 33.0, -PI / 2), S('p2W', 13.3, 33.0, PI / 2),
-    S('fN', 11.0, 39.3, 0), S('fS', 11.0, 41.7, PI),
-  ],
+  lunch: P.lunch.map(s => S(s)),
+  coffee: P.coffee.map(s => S(s)),
+  smoke: P.smoke.map(s => S(s)),
+  game: P.game.map(s => S(s, { anim: 'drink' })), // işbirliği alanında koltuklarda sohbet
+  wc: [], // ızgara kurulunca doldurulur
 }
 
 // ---- engel ızgarası ----
 const CELL = 0.25
-const GX0 = T.x - 1, GZ0 = -1, GX1 = FLOOR.w + 1, GZ1 = FLOOR.d + 1
+const GX0 = -1, GZ0 = -1, GX1 = FLOOR.w + 1, GZ1 = FLOOR.d + 4
 const NX = Math.ceil((GX1 - GX0) / CELL), NZ = Math.ceil((GZ1 - GZ0) / CELL)
 const blocked = new Uint8Array(NX * NZ)
 const cx = x => Math.floor((x - GX0) / CELL), cz = z => Math.floor((z - GZ0) / CELL)
 const px = i => GX0 + (i + 0.5) * CELL, pz = j => GZ0 + (j + 0.5) * CELL
 const inGrid = (i, j) => i >= 0 && j >= 0 && i < NX && j < NZ
-const stoolsUsed = [...SPOTS.lunch].filter(s => s.sit).map(s => nodes.get(s.node))
-export const navRects = () => obstacleRects({ stools: true }).filter(r => {
-  if (!r[4].startsWith('stool')) return true
-  const mx = (r[0] + r[2]) / 2, mz = (r[1] + r[3]) / 2
-  return !stoolsUsed.some(([x, z]) => Math.hypot(x - mx, z - mz) < 0.3) // oturulan tabure engel değil (hedef)
-})
+export const navRects = () => obstacleRects({ stools: false })
 {
-  // bina dışı: kapalı (teras hariç)
+  const ex = PLAN.entrance.x
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const x = px(i), z = pz(j)
     const inside = x > 0 && x < FLOOR.w && z > 0 && z < FLOOR.d
-    const terr = x > T.x && x <= 0.5 && z > T.z && z < T.z + T.d
-    if (!inside && !terr) blocked[j * NX + i] = 1
+    const porch = Math.abs(x - ex) < 6 && z >= FLOOR.d && z < FLOOR.d + 3.5 // girişin önü (sigara)
+    if (!inside && !porch) blocked[j * NX + i] = 1
   }
   for (const [x0, z0, x1, z1] of navRects()) {
     const i0 = cx(x0 - ROBOT_R), i1 = cx(x1 + ROBOT_R), j0 = cz(z0 - ROBOT_R), j1 = cz(z1 + ROBOT_R)
@@ -76,6 +53,24 @@ export const navRects = () => obstacleRects({ stools: true }).filter(r => {
       if (x > x0 - ROBOT_R && x < x1 + ROBOT_R && z > z0 - ROBOT_R && z < z1 + ROBOT_R) blocked[j * NX + i] = 1
     }
   }
+}
+// giriş önünden ulaşılabilen hücreler (binanın dışında kalan boşluklar/kapalı odalar yürünemez sayılır)
+const reach = new Uint8Array(NX * NZ)
+{
+  const sp = SPOTS.smoke[0], st = []
+  const [sx0, sz0] = nodes.get(sp.node)
+  const s0 = cz(sz0) * NX + cx(sx0)
+  if (!blocked[s0]) { reach[s0] = 1; st.push(s0) }
+  while (st.length) {
+    const u = st.pop(), ui = u % NX, uj = (u / NX) | 0
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const vi = ui + di, vj = uj + dj
+      if (!inGrid(vi, vj)) continue
+      const v = vj * NX + vi
+      if (!blocked[v] && !reach[v]) { reach[v] = 1; st.push(v) }
+    }
+  }
+  for (let k = 0; k < blocked.length; k++) if (!reach[k]) blocked[k] = 1
 }
 export const isFree = (x, z) => { const i = cx(x), j = cz(z); return inGrid(i, j) && !blocked[j * NX + i] }
 
@@ -94,6 +89,21 @@ function freeCell(x, z) {
   return best
 }
 export const freePoint = (x, z) => { const c = freeCell(x, z); return c ? [px(c[0]), pz(c[1])] : null }
+
+// ---- tuvalet noktaları: klozet/lavabonun yanında ulaşılabilir serbest bir nokta ----
+{
+  const stand = (o, id) => {
+    for (const d of [0.8, 1.0, 0.65, 1.3, 1.7, 2.1]) for (let k = 0; k < 16; k++) {
+      const a = k * Math.PI / 8, x = o.x + Math.sin(a) * d, z = o.z + Math.cos(a) * d
+      if (isFree(x, z)) { N(id, x, z); return { id, node: id, face: Math.atan2(o.x - x, o.z - z) } }
+    }
+    return null
+  }
+  const groups = {}
+  P.toilets.forEach((t, i) => { const s = stand(t, `wc:${t.g}:t${i}`); if (s) (groups[t.g] ??= { toilets: [], sinks: [] }).toilets.push(s) })
+  P.sinks.forEach((t, i) => { const s = stand(t, `wc:${t.g}:s${i}`); if (s) (groups[t.g] ??= { toilets: [], sinks: [] }).sinks.push(s) })
+  for (const [g, v] of Object.entries(groups)) if (v.toilets.length && v.sinks.length) SPOTS.wc.push({ room: g, ...v })
+}
 
 // ---- A* ----
 const SQ2 = Math.SQRT2

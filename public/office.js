@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { FLOOR, ROOMS, DESKS, TERRACE, ENTRANCE } from './layout.js'
+import { FLOOR, ROOMS, SEATS, ENTRANCE } from './layout.js'
 import { buildBuilding } from './building.js'
 import { AGENTS, ROLES, saveAgent } from './agents.js'
 import { initRoles } from './roles.js'
@@ -17,8 +17,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 const scene = new THREE.Scene()
 
 const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 400)
-const HOME_TARGET = new THREE.Vector3(FLOOR.w / 2 - 4, 0, FLOOR.d / 2)
-const HOME_DIST0 = 135
+const HOME_TARGET = new THREE.Vector3(FLOOR.w / 2 - 3, 0, FLOOR.d / 2 + 3)
+const HOME_DIST0 = 118
 let HOME_DIST = HOME_DIST0
 const HOME_DIR = new THREE.Vector3(10, 50, 50).normalize()
 camera.position.copy(HOME_TARGET).addScaledVector(HOME_DIR, HOME_DIST)
@@ -32,11 +32,11 @@ controls.maxDistance = 190
 controls.update()
 
 // ---------- Dış ortam, ışık, gün/gece (env.js) ----------
-const env = createEnv({ scene, renderer, camera, FLOOR, TERRACE, ENTRANCE })
-env.setInteriorLights([[7, 7], [24, 8], [41, 8], [31, 22], [11, 37], [37, 34], [24, 52], [24, 72], [11, 52]]) // önem sırasıyla: önce bölüm odaları
+const env = createEnv({ scene, renderer, camera, FLOOR, ENTRANCE })
+env.setInteriorLights([[20, 15], [20, 36], [20, 60], [20, 78], [8, 30], [30, 30], [8, 56], [30, 56], [8, 76]]) // önem sırasıyla: önce bölüm odaları
 
 // ---------- Bina (layout.js verisinden) ----------
-const { chairs, roomById } = buildBuilding({ scene })
+const { chairs, roomById } = await buildBuilding({ scene })
 
 // ---------- Statik geometriyi birleştir (çizim çağrılarını azaltır) ----------
 env.registerGlow(scene)
@@ -47,9 +47,10 @@ for (const c of chairs.values()) env.bakeGroup(c) // sandalye: tek mesh
 const robots = new Map()
 const ROBOT_SCALE = 1
 for (const a of AGENTS) {
-  const [x, z] = DESKS[a.room][a.desk]
+  const seat = SEATS[a.room][a.desk]
   const r = new URLSearchParams(location.search).get('style') === 'robot' ? M.makeRobot(a) : makeHuman(a)
-  r.position.set(x, 0, z - 1.0)
+  r.position.set(seat.x, 0, seat.z)
+  r.rotation.y = seat.ry
   r.scale.setScalar(ROBOT_SCALE)
   scene.add(r)
   robots.set(a.id, r)

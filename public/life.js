@@ -1,6 +1,6 @@
 // Ofis hayatı: robotlar arada tuvalete, sigaraya, kahveye ve öğle yemeğine çıkar.
 import * as THREE from 'three'
-import { route, nodes, SPOTS } from './nav.js'
+import { route, nodes, SPOTS, seatYaw } from './nav.js'
 import { AGENTS } from './agents.js'
 
 const PI = Math.PI
@@ -63,7 +63,7 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
     lives.set(a.id, {
       id: a.id, g, u: g.userData, seatNode, node: seatNode, x: sx, z: sz,
       state: 'seated', path: [], trip: null, stopIdx: 0, timer: 0, tIn: 0, homing: false, abort: false,
-      heading: 0, phi: 0, walkAmt: 0, s: 0, sitY: 0, away: null,
+      heading: seatYaw.get(a.id) ?? 0, seatRy: seatYaw.get(a.id) ?? 0, phi: 0, walkAmt: 0, s: 0, sitY: 0, away: null,
       smoker: i % 3 === 0,
       nextBreak: rand(6, 30), ateLunch: false, lunchAt: LUNCH_FROM + rand(0, 1.3),
       pose: { aX: [0.55, 0.55], aY: [0, 0], eX: [0, 0] },
@@ -83,7 +83,7 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
     if (kind === 'game') {
       const s = free(SPOTS.game); if (!s.length) return null
       const spot = pick(s)
-      return { kind, stops: [{ spot, dur: rand(10, 18), anim: spot.id.startsWith('p') ? 'cue' : 'rod' }] }
+      return { kind, stops: [{ spot, dur: rand(10, 18), anim: spot.anim ?? (spot.id.startsWith('p') ? 'cue' : 'rod') }] }
     }
     if (kind === 'lunch') {
       const s = free(SPOTS.lunch); if (!s.length) return null
@@ -242,11 +242,11 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
         // koltuğa dön: son adım koltuğa yerleşir
         const [sx, sz] = nodes.get(L.seatNode)
         L.x = ease(L.x, sx, dt, 12); L.z = ease(L.z, sz, dt, 12)
-        L.heading += angDiff(L.heading, 0) * (1 - Math.exp(-dt * 8))
+        L.heading += angDiff(L.heading, L.seatRy) * (1 - Math.exp(-dt * 8))
         standTarget = 0
         L.s = ease(L.s, 0, dt, 7)
-        if (L.s < 0.04 && Math.abs(angDiff(L.heading, 0)) < 0.05) {
-          L.s = 0; L.x = sx; L.z = sz; L.heading = 0
+        if (L.s < 0.04 && Math.abs(angDiff(L.heading, L.seatRy)) < 0.05) {
+          L.s = 0; L.x = sx; L.z = sz; L.heading = L.seatRy
           L.state = 'seated'; L.trip = null; L.away = null; awayCount--
           L.nextBreak = t + rand(25, 70) * (L.smoker ? 0.8 : 1)
           onChange(L.id)
@@ -275,7 +275,8 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
       if (chair) {
         const b = chair.userData.base
         L.chairA = ease(L.chairA ?? 0, L.state === 'seated' || (L.state === 'sitting' && L.s < 0.5) ? 0 : 1, dt, 9)
-        chair.position.z = b.z - 0.65 * L.chairA
+        chair.position.x = b.x - Math.sin(b.ry) * 0.65 * L.chairA
+        chair.position.z = b.z - Math.cos(b.ry) * 0.65 * L.chairA
         chair.rotation.y = b.ry + 0.6 * L.chairA
       }
 

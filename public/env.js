@@ -90,7 +90,7 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, ENTRANCE, q
   const sun = new THREE.DirectionalLight(0xfff4e0, 2.1)
   sun.castShadow = true
   sun.shadow.mapSize.set(Q.shadow, Q.shadow)
-  Object.assign(sun.shadow.camera, { left: -56, right: 56, top: 52, bottom: -52, near: 1, far: 200 })
+  Object.assign(sun.shadow.camera, { left: -64, right: 64, top: 64, bottom: -64, near: 1, far: 240 })
   sun.shadow.bias = -0.0004
   sun.shadow.normalBias = 0.03
   scene.add(hemi, sun, sun.target)
