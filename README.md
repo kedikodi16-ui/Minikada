@@ -53,7 +53,9 @@ Bir robotu seçin, görevi yazın, **Başlat**'a basın. Sunucu o robot için Cl
 
 `agent-office setup-claude [--latest|--js]` ve `agent-office doctor` ile kurulu sürümü yönetin/denetleyin; `agent-office setup-claude` tekrar çalıştırmak güncellemedir. Ofis önce paketli ikiliyi, çalışmazsa yerel kurulumu, sonra PATH'teki `claude`'u (ya da `AGENT_OFFICE_CLAUDE=/yol/claude`) dener. **Bu iki yol da gerçek bir Android cihazda denenmedi** (proot betiği ve Termux'a özgü adımlar bu ortamda çalıştırılamadı); x64 Linux'ta yedek zincir ve sürüm seçimi gerçek agentla denendi. Olmazsa `agent-office start --sim` ile simülasyonda kullanabilirsiniz.
 
-**Kimlik:** Claude Code'a giriş yaptıysanız (`claude`) başka bir şey gerekmez; yoksa `ANTHROPIC_API_KEY` tanımlayın. Giriş yoksa görev hata verir ve nedenini panelde yazar. Hiç gerçek agent çalıştırmadan denemek için: `agent-office start --sim`.
+**Termux'ta çalışırken:** Android, Termux arka plana alınınca süreci uyutabilir; görevler kopmasın diye `pkg install termux-api` (+ Termux:API uygulaması) kurup `termux-wake-lock` çalıştırın ve Termux'u kapatmayın. `@xurxuo/claude-code-termux` gibi Node sarmalayıcılı bir `claude` kuruluysa ofis onu otomatik kullanır (komutu `node` ile başlatır).
+
+**Kimlik:** Claude Code'a giriş yaptıysanız (`claude`) başka bir şey gerekmez; yoksa `ANTHROPIC_API_KEY` tanımlayın. `ANTHROPIC_API_KEY`'i sunucu başlamadan önce tanımlayın (ör. `~/.bashrc`); sonradan tanımlarsanız `agent-office stop` ile durdurup yeniden başlatın. Giriş yoksa görev hata verir ve nedenini panelde yazar. Hiç gerçek agent çalıştırmadan denemek için: `agent-office start --sim`.
 
 **Yetkiler (normal alt agentlar gibi, her ajan için ayrı):** robot seçili iken panelde **Yetkiler**:
 - Araç başına **Kapalı / Sor / İzinli** (Dosya oku, İçerikte ara, Dosya bul, Web araması, Web sayfası, Dosya düzenle, Dosya yaz, Komut çalıştır).

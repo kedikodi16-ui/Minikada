@@ -18,7 +18,10 @@ fi
 
 if [ "$(uname -o 2>/dev/null)" = "Android" ] || [ -n "${TERMUX_VERSION:-}" ]; then
   echo "→ Android/Termux algılandı: Claude Code kuruluyor (önce en son sürüm, çalışmazsa uyumlu sürüm)"
-  if node bin/agent-office.js setup-claude; then :; else echo "  kurulamadı; sonra elle deneyin: agent-office setup-claude"; fi
+  CLAUDE_FAIL=0
+  node bin/agent-office.js setup-claude || CLAUDE_FAIL=1
+  [ "$CLAUDE_FAIL" = 1 ] && echo "  Dikkat: Claude Code kurulamadı; gerçek agent için sonra: agent-office setup-claude"
+  echo "  İpucu: görevler sürerken Android uygulamayı uyutmasın: pkg install termux-api && termux-wake-lock"
   command -v rg >/dev/null 2>&1 || echo "  ipucu: Grep aracı için  pkg install ripgrep"
 fi
 

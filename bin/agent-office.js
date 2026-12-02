@@ -53,8 +53,9 @@ async function start({ open = true } = {}) {
     if (!(await ping())) { try { fs.rmSync(pidFile(), { force: true }) } catch {}; console.error(`Sunucu açılmadı. Günlük: ${path.join(home(), 'server.log')} (port ${port} başka bir uygulamada olabilir; PORT=3001 agent-office deneyin)`); process.exit(1) }
   }
   console.log(`Agent Ofisi çalışıyor: ${url}`)
+  if (isAndroid()) console.log('Termux: görevler sürerken Android uygulamayı uyutmasın diye `termux-wake-lock` çalıştırın ve Termux\'u kapatmayın. Tarayıcıda adresi açın.')
   if (open && !process.env.AGENT_OFFICE_NO_OPEN && !process.env.SSH_CONNECTION) {
-    const opener = process.platform === 'darwin' ? ['open'] : process.platform === 'win32' ? ['cmd', '/c', 'start', ''] : ['xdg-open']
+    const opener = process.platform === 'darwin' ? ['open'] : isAndroid() ? ['termux-open-url'] : process.platform === 'win32' ? ['cmd', '/c', 'start', ''] : ['xdg-open']
     try { spawn(opener[0], [...opener.slice(1), url], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref() } catch {}
   }
 }
@@ -108,6 +109,8 @@ else if (cmd === 'stop') {
   const loc = localClaude()
   const { cmd: c, args: a } = loc ? spawnArgs(loc.path, args) : { cmd: 'claude', args }
   const r = spawnSync(c, a, { stdio: 'inherit', env: loc ? localEnv() : process.env })
+  if (r.error) { console.error(r.error.code === 'ENOENT' ? 'Claude Code bulunamadı; önce: agent-office setup-claude (ya da `claude` komutunu kurun)' : `claude çalıştırılamadı: ${r.error.message}`); process.exit(1) }
+  if (r.signal) process.kill(process.pid, r.signal)
   process.exit(r.status ?? 1)
 } else if (cmd === 'doctor') {
   const sdkNative = fs.readdirSync(path.join(root, 'node_modules/@anthropic-ai')).some(d => d.startsWith('claude-agent-sdk-'))

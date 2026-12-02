@@ -75,4 +75,18 @@ wss.on('connection', ws => {
   })
 })
 
+// Kapanırken çalışan ajanları iptal et: yoksa Claude CLI süreçleri (~250 MB) ve çalıştırdıkları komutlar yetim kalır
+let closing = false
+function shutdown(sig) {
+  if (closing) process.exit(1) // ikinci sinyal: hemen çık
+  closing = true
+  const n = runner.cancelAll()
+  if (n) console.log(`${sig}: ${n} ajan iptal edildi`)
+  server.close()
+  for (const c of wss.clients) c.terminate()
+  setTimeout(() => process.exit(0), n ? 2000 : 0).unref?.()
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'))
+process.on('SIGINT', () => shutdown('SIGINT'))
+
 server.listen(port, host, () => console.log(`Agent Ofisi: http://localhost:${port}${sim ? '  (simülasyon modu)' : ''}`))
