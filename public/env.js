@@ -312,7 +312,7 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
   // ---------- post-işlem ----------
   let composer = null, bloom = null
   if (Q.bloom) {
-    composer = new EffectComposer(renderer)
+    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { type: THREE.HalfFloatType, samples: 4 }))
     composer.addPass(new RenderPass(scene, camera))
     bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.55, 1.05) // eşik >1: yalnızca HDR parlayanlar (lamba/ekran) parlar, etiketler değil
     composer.addPass(bloom)

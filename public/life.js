@@ -7,7 +7,7 @@ const PI = Math.PI
 const WALK = 1.8 // birim/sn
 const SIM_MIN_PER_SEC = 2 // 1 gerçek saniye = 2 ofis dakikası → 1 ofis saati = 30 sn
 const DAY_START = 8, DAY_END = 21 // gün doğumundan geceye: ışık döngüsü (env.js) bu saate bağlıdır
-const LUNCH_FROM = 12, LUNCH_TO = 14
+const LUNCH_FROM = 12, LUNCH_TO = 15
 const rand = (a, b) => a + Math.random() * (b - a)
 const pick = arr => arr[Math.floor(Math.random() * arr.length)]
 const angDiff = (a, b) => { let d = (b - a) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d }
@@ -184,7 +184,7 @@ export function createLife({ scene, robots, chairs, onChange = () => {} }) {
       // ---- karar ----
       if (L.state === 'seated') {
         if (u.status !== 'working') {
-          if (isLunch() && !L.ateLunch && clock.h >= L.lunchAt && awayCount < 12) {
+          if (isLunch() && !L.ateLunch && clock.h >= L.lunchAt && awayCount < 16) {
             const trip = plan('lunch')
             if (trip) { L.ateLunch = true; start(L, trip) } else L.lunchAt += 0.04
           } else if (t >= L.nextBreak && awayCount < 7 && !isLunch()) {

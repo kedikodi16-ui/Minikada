@@ -493,7 +493,7 @@ export function makeDoorFrame(horiz, width = 2.2, leaves = true) {
     leaf.rotation.y = side * -1.25
     g.add(leaf)
   }
-  g.add(sphere(0.04, 0xffd166, { x: -0.18, y: 0.7, z: 0.3, detail: 0 }))
+  if (leaves) g.add(sphere(0.04, 0xffd166, { x: -0.18, y: 0.7, z: 0.3, detail: 0 }))
   if (!horiz) g.rotation.y = Math.PI / 2
   return g
 }
@@ -652,7 +652,7 @@ export function makeRoomLabel(text) {
   cv.width = 512; cv.height = 96
   const c = cv.getContext('2d')
   c.font = '700 54px system-ui, sans-serif'; c.textAlign = 'left'; c.fillStyle = 'rgba(40,48,70,0.55)'
-  c.fillText(text.toUpperCase(), 8, 66)
+  c.fillText(text.toLocaleUpperCase('tr-TR'), 8, 66)
   const tex = new THREE.CanvasTexture(cv)
   tex.colorSpace = THREE.SRGBColorSpace
   const m = new THREE.Mesh(new THREE.PlaneGeometry(5.12, 0.96), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }))

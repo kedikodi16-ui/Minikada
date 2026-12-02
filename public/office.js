@@ -18,7 +18,8 @@ const scene = new THREE.Scene()
 
 const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 400)
 const HOME_TARGET = new THREE.Vector3(FLOOR.w / 2 - 2, 0, FLOOR.d / 2 + 1)
-const HOME_DIST = 108
+const HOME_DIST0 = 108
+let HOME_DIST = HOME_DIST0
 const HOME_DIR = new THREE.Vector3(10, 50, 50).normalize()
 camera.position.copy(HOME_TARGET).addScaledVector(HOME_DIR, HOME_DIST)
 
@@ -248,6 +249,7 @@ function resize() {
   renderer.setSize(w, h, false)
   env.resize(w, h)
   camera.aspect = w / h
+  { const nd = Math.max(HOME_DIST0, HOME_DIST0 * 1.25 / (w / h)); if (goalDist === HOME_DIST) goalDist = nd; HOME_DIST = nd }
   camera.updateProjectionMatrix()
 }
 window.addEventListener('resize', resize)

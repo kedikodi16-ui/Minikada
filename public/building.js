@@ -103,8 +103,8 @@ export function buildBuilding({ scene }) {
   for (const [roomId, list] of Object.entries(DESKS)) {
     list.forEach(([x, z], i) => {
       put(M.makeDesk({ dual: roomId === 'dev', room: roomId }), x, z)
-      const chair = put(M.makeChair(CH[roomId]), x, z - 1.0, Math.PI)
-      chair.userData.base = { z: z - 1.0, ry: Math.PI }
+      const chair = put(M.makeChair(CH[roomId]), x, z - 1.0, 0)
+      chair.userData.base = { z: z - 1.0, ry: 0 }
       chair.userData.noMerge = true
       const agent = AGENTS.find(a => a.room === roomId && a.desk === i)
       if (agent) chairs.set(agent.id, chair)
