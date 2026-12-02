@@ -6,6 +6,7 @@ import * as M from './models.js'
 import { createLife } from './life.js'
 import { createTasks } from './tasks.js'
 import { createEnv, QUALITY } from './env.js'
+import { makeHuman } from './humans.js'
 
 const canvas = document.getElementById('scene')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
@@ -269,7 +270,7 @@ const robots = new Map()
 const ROBOT_SCALE = 1
 for (const a of AGENTS) {
   const [x, z] = DESKS[a.room][a.desk]
-  const r = M.makeRobot(a)
+  const r = new URLSearchParams(location.search).get('style') === 'robot' ? M.makeRobot(a) : makeHuman(a)
   r.position.set(x, 0, z - 1.0)
   r.scale.setScalar(ROBOT_SCALE)
   scene.add(r)
@@ -290,7 +291,7 @@ export function setStatus(id, status) {
   if (!r) return
   r.userData.status = status
   const c = STATUS[status].eye
-  r.userData.eyes.forEach(e => e.material.color.setHex(c))
+  r.userData.eyes.forEach(e => { if (!e.userData.keepColor) e.material.color.setHex(c) }) // insanların gözleri durumla boyanmaz (gösterge: baştaki elmas)
   r.userData.ball.material.color.setHex(c)
   r.userData.ball.material.emissive.setHex(c)
   life.notifyStatus(id, status)

@@ -507,7 +507,7 @@ export function makeNameLabel(name, role, color) {
   drawNameLabel(cv, name, role, color)
   const tex = new THREE.CanvasTexture(cv)
   tex.colorSpace = THREE.SRGBColorSpace
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }))
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, toneMapped: false }))
   s.scale.set(2.5, 0.875, 1)
   s.renderOrder = 10
   s.userData.cv = cv
@@ -540,7 +540,7 @@ export function makeBubble(text) {
   lines.slice(0, 4).forEach((l, i) => c.fillText(l, 28, 56 + i * 40))
   const tex = new THREE.CanvasTexture(cv)
   tex.colorSpace = THREE.SRGBColorSpace
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }))
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, toneMapped: false }))
   s.scale.set(3.2, 1.6, 1)
   s.renderOrder = 11
   return s
@@ -559,7 +559,7 @@ export function makeRoomLabel(text) {
   m.position.y = 0.04
   return m
 }
-function iconTexture(icon) {
+export function iconTexture(icon) {
   const cv = document.createElement('canvas')
   cv.width = cv.height = 128
   const c = cv.getContext('2d')
