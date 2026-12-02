@@ -81,3 +81,6 @@ Bir robotu seçin, görevi yazın, **Başlat**'a basın. Sunucu o robot için Cl
 
 ## Ofiste gezme
 HUD'daki **🚶 Gez** düğmesiyle ofise birinci şahıs girersin: WASD/ok tuşları yürür, Shift koşar, fare (ekrana tıkla) ya da ←/→ ile bakılır, bir ajana bakıp **E**/tık ile kartı açılır, **Esc** çıkar. Dokunmatik cihazda sanal joystick vardır.
+
+## Windows
+PowerShell: `git clone https://github.com/kedikodi16-ui/Minikada.git agent-office; cd agent-office; powershell -ExecutionPolicy Bypass -File .\install.ps1`, sonra `agent-office` (ya da `node bin\agent-office.js`) ve `http://localhost:3000`. Node 18+ gerekir. Windows'ta henüz denenmedi; sorun olursa `agent-office doctor` çıktısıyla bildirin. Alternatif: WSL ya da Git Bash'te `./install.sh`.
