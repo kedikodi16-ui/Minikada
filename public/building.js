@@ -8,6 +8,7 @@ const GLASS = new THREE.MeshStandardMaterial({ color: 0xbfd9e8, transparent: tru
 const WALL_CREAM = 0xf3eee6
 const WALL_WOOD = 0x4a3326
 const CAP = 0x8e7a66
+const WINDOW = new THREE.MeshStandardMaterial({ color: 0xbfd8ec, emissive: 0xffe0a8, emissiveIntensity: 0.5, roughness: 0.2, metalness: 0.1 })
 
 export function buildBuilding({ scene }) {
   const add = o => { scene.add(o); return o }
@@ -36,6 +37,13 @@ export function buildBuilding({ scene }) {
     if (w.type === 'outer') {
       add(M.box(...dims(0.3, 2.7), WALL_WOOD, { x: cx, z: cz, y: 0, r: 0.04 }))
       add(M.box(...dims(0.38, 0.08), CAP, { x: cx, z: cz, y: 2.7, r: 0.02 }))
+      // pencereler (gece sıcak ışık verir): duvarın iç yüzünde
+      for (let o = s + 2.2; o < e - 1.2; o += 5) {
+        const wx = horiz ? o : w.x1 + (w.x1 === 0 ? 0.17 : -0.17), wz = horiz ? w.z1 + (w.z1 === 0 ? 0.17 : -0.17) : o
+        const win = new THREE.Mesh(new THREE.BoxGeometry(...(horiz ? [2.0, 1.1, 0.04] : [0.04, 1.1, 2.0])), WINDOW); win.position.set(wx, 1.45, wz); add(win)
+        add(M.box(...(horiz ? [2.1, 0.05, 0.06] : [0.06, 0.05, 2.1]), 0x2a1d14, { x: wx, z: wz, y: 1.43, shadow: false, r: 0.01 }))
+        add(M.box(...(horiz ? [0.05, 1.15, 0.06] : [0.06, 1.15, 0.05]), 0x2a1d14, { x: wx, z: wz, y: 0.88, shadow: false, r: 0.01 }))
+      }
       // iç yüz: koyu ahşap panel çizgileri
       const n = Math.floor(len / 0.9)
       for (let i = 0; i < n; i++) {
@@ -65,6 +73,10 @@ export function buildBuilding({ scene }) {
     let from = a
     for (const [s, e] of doors) { if (s - from > 0.01) wallSeg(w, from, s); from = e }
     if (b - from > 0.01) wallSeg(w, from, b)
+    if (w.z1 === 38 && w.type === 'low') for (const d of w.doors ?? []) { // giriş: kapalı cam çift kapı
+      for (const s of [-1, 1]) { const gl = new THREE.Mesh(new THREE.BoxGeometry(d.w / 2 - 0.08, 2.1, 0.04), GLASS); gl.position.set(d.at + s * d.w / 4, 1.05, 38); add(gl) }
+      add(M.box(0.05, 2.1, 0.08, 0x555e70, { x: d.at, y: 0, z: 38 }))
+    }
     for (const d of w.doors ?? []) {
       const f = M.makeDoorFrame(horiz, d.w, w.type === 'outer' || w.type === 'low') // iç cam kapıların kanadı yok: açık geçit
       f.position.set(horiz ? d.at : w.x1, 0, horiz ? w.z1 : d.at)

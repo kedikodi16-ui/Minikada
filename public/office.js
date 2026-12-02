@@ -15,8 +15,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 const scene = new THREE.Scene()
 
 const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 400)
-const HOME_TARGET = new THREE.Vector3(FLOOR.w / 2 - 2, 0, FLOOR.d / 2 - 1)
-const HOME_DIST = 125
+const HOME_TARGET = new THREE.Vector3(FLOOR.w / 2 - 2, 0, FLOOR.d / 2 + 1)
+const HOME_DIST = 108
 const HOME_DIR = new THREE.Vector3(10, 50, 50).normalize()
 camera.position.copy(HOME_TARGET).addScaledVector(HOME_DIR, HOME_DIST)
 
@@ -38,6 +38,7 @@ const { chairs, roomById } = buildBuilding({ scene })
 // ---------- Statik geometriyi birleştir (çizim çağrılarını azaltır) ----------
 env.registerGlow(scene)
 const mergeInfo = env.mergeStatic(scene)
+for (const c of chairs.values()) env.bakeGroup(c) // sandalye: tek mesh
 
 // ---------- Robotlar ----------
 const robots = new Map()

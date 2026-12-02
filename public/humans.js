@@ -29,7 +29,7 @@ function P(geo, color, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy
   g.setAttribute('color', new THREE.BufferAttribute(arr, 3))
   return g
 }
-const part = (geos) => { const m = new THREE.Mesh(mergeGeometries(geos), MAT); m.castShadow = true; return m }
+const part = (geos, cast = true) => { const m = new THREE.Mesh(mergeGeometries(geos), MAT); m.castShadow = cast; return m }
 // +z yönünde uzanan kapsül (kol/bacak parçası): z0'dan z0+L'e
 const limb = (r, L, color, z0 = 0, o = {}) => P(new THREE.CapsuleGeometry(r, Math.max(0.01, L - 2 * r), 2, 6), color, { rx: Math.PI / 2, z: z0 + L / 2, ...o })
 const ball = (r, color, o = {}) => P(new THREE.IcosahedronGeometry(r, 1), color, o)
@@ -61,7 +61,7 @@ export function makeHuman(agent) {
       P(new THREE.CapsuleGeometry(0.075, 0.38, 2, 6), pants, { y: -0.3, z: 0.02 }),
       rbox(0.14, 0.09, 0.3, shoe, { y: -0.56, z: 0.09 }), // ayakkabı
       rbox(0.12, 0.02, 0.1, 0xffffff, { y: -0.52, z: 0.16 }),
-    ]))
+    ], false)) // baldır+ayakkabı gölge düşürmez (çizim çağrısı tasarrufu)
     hip.add(knee); rig.add(hip)
     hips.push(hip); knees.push(knee)
   }
@@ -124,12 +124,12 @@ export function makeHuman(agent) {
   const eyes = []
   for (const sx of [-1, 1]) {
     const e = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 4), EYE_MAT)
-    e.position.set(sx * 0.075, 0.245, 0.185); e.userData.keepColor = true
+    e.position.set(sx * 0.075, 0.245, 0.185); e.userData.keepColor = true; e.castShadow = false
     head.add(e); eyes.push(e)
   }
   // durum göstergesi (the "plumbob"): yeşil boşta / turuncu çalışıyor / mavi bitti
   const status = new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0), new THREE.MeshStandardMaterial({ color: 0x9dffd0, emissive: 0x9dffd0, emissiveIntensity: 1.1, roughness: 0.3 }))
-  status.position.y = 0.72; status.scale.y = 1.5
+  status.position.y = 0.72; status.scale.y = 1.5; status.castShadow = false
   head.add(status)
   upper.add(head)
 
@@ -142,7 +142,7 @@ export function makeHuman(agent) {
     a.position.set(sx * 0.31, 1.3, 0.04)
     a.add(part([limb(0.07, 0.42, shirt, 0), ball(0.075, shirt)]))
     const e = new THREE.Group(); e.position.set(0, 0, 0.42)
-    e.add(part([limb(0.062, 0.36, sleeveCol, 0), ball(0.07, sleeveCol), ball(0.058, skin, { z: 0.43 }), P(new THREE.BoxGeometry(0.07, 0.03, 0.1), skin, { z: 0.46, y: 0.01 })]))
+    e.add(part([limb(0.062, 0.36, sleeveCol, 0), ball(0.07, sleeveCol), ball(0.058, skin, { z: 0.43 }), P(new THREE.BoxGeometry(0.07, 0.03, 0.1), skin, { z: 0.46, y: 0.01 })], false)) // ön kol gölge düşürmez
     a.add(e)
     a.rotation.x = 0.55
     upper.add(a)

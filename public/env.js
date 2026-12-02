@@ -208,6 +208,26 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
     scene.add(mat)
   }
 
+  { // park halindeki arabalar (yol kenarında)
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.9 })
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x1c2a3a, roughness: 0.2, metalness: 0.4 })
+    const lightMat = new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xfff0c0, emissiveIntensity: 0.1, roughness: 0.3 })
+    glowMats.push({ m: lightMat, base: 2.4, min: 0.05 })
+    const car = (x, z, color, ry = 0) => {
+      const g = new THREE.Group(), body = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.3, flatShading: true })
+      const b = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.7, 1.8), body); b.position.y = 0.55
+      const c = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.62, 1.6), glassMat); c.position.set(-0.2, 1.17, 0)
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 1.5), body); roof.position.set(-0.2, 1.52, 0)
+      g.add(b, c, roof)
+      for (const sx of [-1.35, 1.35]) for (const sz of [-0.9, 0.9]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.3, 10), wheelMat); w.rotation.x = Math.PI / 2; w.position.set(sx, 0.34, sz); g.add(w) }
+      for (const sz of [-0.6, 0.6]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.3), lightMat); l.position.set(2.1, 0.62, sz); g.add(l) }
+      g.position.set(x, -0.63, z); g.rotation.y = ry
+      g.traverse(o => { if (o.isMesh) o.castShadow = true })
+      scene.add(g)
+    }
+    car(14, south + 8.4, 0x2f6fd6); car(30, south + 8.4, 0xd24a3a, Math.PI); car(47, south + 8.4, 0xe9e9ee); car(60, south + 11.2, 0x2a2d35, Math.PI)
+  }
+
   // ---------- parlayan malzemeleri kaydet (lamba/ekran) ----------
   function registerGlow(root) {
     const seen = new Set(glowMats.map(g => g.m))
@@ -221,6 +241,14 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
   }
 
   // ---------- statik birleştirme: çizim çağrılarını azaltır ----------
+  // Düz renkli (dokusuz, parlamasız, saydam olmayan) malzemeler köşe rengine çevrilip ortak malzemede birleşir: çizim çağrısı ~250 → ~60
+  const vcMats = new Map()
+  const vcMat = m => {
+    const key = `${m.roughness}|${m.metalness}|${m.flatShading}|${m.side}`
+    if (!vcMats.has(key)) vcMats.set(key, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: m.roughness, metalness: m.metalness, flatShading: m.flatShading, side: m.side }))
+    return vcMats.get(key)
+  }
+  const bakeable = m => m.isMeshStandardMaterial && !m.map && !m.transparent && !m.emissiveMap && !m.vertexColors && (m.emissiveIntensity === 0 || m.emissive.getHex() === 0)
   function mergeStatic(root, skip = () => false) {
     const groups = new Map()
     const list = []
@@ -233,8 +261,15 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
       g.applyMatrix4(o.matrixWorld)
       for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k)
       if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2))
-      const key = `${o.material.uuid}|${+o.castShadow}${+o.receiveShadow}`
-      if (!groups.has(key)) groups.set(key, { material: o.material, cast: o.castShadow, recv: o.receiveShadow, geos: [] })
+      let material = o.material, mkey = o.material.uuid
+      if (bakeable(o.material)) {
+        const c = o.material.color, n = g.attributes.position.count, arr = new Float32Array(n * 3)
+        for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b }
+        g.setAttribute('color', new THREE.BufferAttribute(arr, 3))
+        material = vcMat(o.material); mkey = 'vc:' + material.uuid
+      } else if (!g.attributes.color) { /* dokulu/parlayan: renk özniteliği yok */ }
+      const key = `${mkey}|${+o.castShadow}${+o.receiveShadow}`
+      if (!groups.has(key)) groups.set(key, { material, cast: o.castShadow, recv: o.receiveShadow, geos: [] })
       groups.get(key).geos.push(g)
       o.parent.remove(o)
     }
@@ -248,6 +283,30 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
       scene.add(mesh); merged++
     }
     return { before: list.length, after: merged }
+  }
+
+  // Hareket eden ama rijit nesneleri (sandalye) tek mesh'e çevir: grubun yerel uzayında, köşe renkli
+  function bakeGroup(group) {
+    group.updateWorldMatrix(true, true)
+    const inv = new THREE.Matrix4().copy(group.matrixWorld).invert()
+    const meshes = []
+    group.traverse(o => { if (o.isMesh) meshes.push(o) })
+    const byMat = new Map()
+    for (const o of meshes) {
+      if (!bakeable(o.material)) continue
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()
+      g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k)
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2))
+      const c = o.material.color, n = g.attributes.position.count, arr = new Float32Array(n * 3)
+      for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b }
+      g.setAttribute('color', new THREE.BufferAttribute(arr, 3))
+      const m = vcMat(o.material)
+      if (!byMat.has(m)) byMat.set(m, [])
+      byMat.get(m).push(g)
+      o.parent.remove(o)
+    }
+    for (const [m, geos] of byMat) { const mesh = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos), m); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh) }
   }
 
   // ---------- post-işlem ----------
@@ -300,5 +359,5 @@ export function createEnv({ scene, renderer, camera, FLOOR, TERRACE, quality = p
     try { localStorage.setItem('ao-light', m) } catch {}
   }
 
-  return { hemi, sun, quality, Q, setInteriorLights, registerGlow, mergeStatic, update, setMode, getMode: () => mode, render, resize, get composer() { return composer } }
+  return { hemi, sun, quality, Q, setInteriorLights, registerGlow, mergeStatic, bakeGroup, update, setMode, getMode: () => mode, render, resize, get composer() { return composer } }
 }
