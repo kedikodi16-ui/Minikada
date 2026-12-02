@@ -30,10 +30,10 @@ export function createTasks({ $, byId, getSelected, setStatus, showBubble, markA
   function handle(m) {
     if (m.type === 'hello') {
       mode = m.mode
+      for (const [id, s] of S) if (!(m.agents ?? {})[id] && (s.state !== 'idle' || s.perms.length)) { Object.assign(s, { state: 'idle', perms: [] }); setStatus(id, 'idle'); markAttention(id, false) }
       for (const [id, s] of Object.entries(m.agents ?? {})) {
         Object.assign(st(id), { state: s.state, log: s.log ?? [], result: s.result, perms: s.permissions ?? [] })
-        if (s.state === 'working') setStatus(id, 'working')
-        else if (s.state === 'done') setStatus(id, 'done')
+        setStatus(id, s.state === 'working' ? 'working' : s.state === 'done' ? 'done' : 'idle')
         markAttention(id, (s.permissions ?? []).length > 0)
       }
       render(); return
@@ -80,8 +80,8 @@ export function createTasks({ $, byId, getSelected, setStatus, showBubble, markA
   async function saveEditor() {
     const id = getSelected(); if (!id) return
     const perms = { tools: Object.fromEntries(TOOL_LIST.map(t => [t.id, toolSel[t.id].value])), cwd: $('pm-cwd').value.trim(), model: $('pm-model').value, mode: $('pm-mode').value }
-    const ok = await saveAgent(id, { perms })
-    $('pm-msg').textContent = ok ? 'Kaydedildi' : 'Kaydedilemedi'
+    const r = await saveAgent(id, { perms })
+    $('pm-msg').textContent = r.ok ? 'Kaydedildi' : `Kaydedilemedi: ${r.error}`
   }
 
   // ---------- görünüm ----------

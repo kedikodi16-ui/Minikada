@@ -9,7 +9,7 @@
   * { box-sizing: border-box; }
   [hidden] { display:none !important; }
   html, body { margin:0; height:100%; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
-  #app { display:grid; grid-template-columns: 1fr 340px; height:100%; }
+  #app { display:grid; grid-template-columns: minmax(0,1fr) 340px; height:100%; }
   #stage { position:relative; min-width:0; }
   #scene { width:100%; height:100%; display:block; cursor:grab; }
   .hud { position:absolute; left:16px; top:14px; display:flex; gap:10px; align-items:center; }
@@ -38,7 +38,7 @@
   #result.err { background:#fdeeee; border-color:#f0c2c2; color:#9b2c2c; }
   #perm { margin-top:10px; display:grid; gap:8px; }
   .ask { border:1px solid #f0d27a; background:#fffaeb; border-radius:10px; padding:9px 10px; font-size:13px; }
-  .ask code { display:block; margin:6px 0; font-size:12px; word-break:break-all; background:#fff; border:1px solid var(--line); border-radius:6px; padding:5px 7px; }
+  .ask code { display:block; white-space:pre-wrap; max-height:170px; overflow:auto; margin:6px 0; font-size:12px; word-break:break-all; background:#fff; border:1px solid var(--line); border-radius:6px; padding:5px 7px; }
   #perms { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; font-size:13px; }
   #perms summary { cursor:pointer; color:var(--mute); }
   .presets { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
@@ -79,8 +79,10 @@
   #list li:not(.grp):hover { background:#f2f6fd; }
   #list li.on { background:#e6eeff; }
   #list .sw { width:12px; height:12px; border-radius:4px; flex:none; }
+  #list li b, #list li i { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  aside { min-width:0; }
   #list i { margin-left:auto; font-style:normal; color:var(--mute); font-size:12px; }
-  @media (max-width: 800px) { #app { grid-template-columns:1fr; grid-template-rows: 1fr 260px; } aside { border-left:0; border-top:1px solid var(--line); } }
+  @media (max-width: 800px) { #app { grid-template-columns:minmax(0,1fr); grid-template-rows: 1fr 280px; } aside { border-left:0; border-top:1px solid var(--line); overflow:auto; } #card { max-height:none; } }
 </style>
 </head>
 <body>
@@ -115,7 +117,7 @@
           <label class="fld">Çalışma klasörü<input id="pm-cwd" placeholder="boş: ~/.agent-office/work" maxlength="300" autocomplete="off"></label>
           <label class="fld">Model<select id="pm-model"></select></label>
           <div class="row"><button id="pm-save" class="go on" type="button">Yetkileri kaydet</button><span id="pm-msg" class="note"></span></div>
-          <div class="note">Kapalı: araç ajana hiç verilmez. Sor: normal Claude Code kuralları — riskli işlemlerde (dosya yazma, komut) sizden onay ister; zararsız okuma komutları sormadan çalışabilir. İzinli: sormadan çalışır.</div>
+          <div class="note">Kapalı: araç ajana hiç verilmez. Sor: normal Claude Code kuralları — riskli işlemlerde (dosya yazma, komut) sizden onay ister; zararsız okuma komutları sormadan çalışabilir. İzinli: sormadan çalışır. Çalışma klasörü yalnızca başlangıç dizinidir, güvenlik sınırı değildir: izinli okuma araçları klasör dışını da okuyabilir.</div>
         </details>
       </div>
     </div>

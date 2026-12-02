@@ -13,12 +13,15 @@ const url = `http://localhost:${port}`
 const [cmd = 'start', ...args] = process.argv.slice(2)
 if (args.includes('--sim')) process.env.AGENT_OFFICE_SIM = '1' // gerçek agent çalıştırma, yalnızca simülasyon
 
+// Çalışan ofisin bilgisi ({ sim }) ya da null
 const ping = async () => {
   try {
     const r = await fetch(`http://127.0.0.1:${port}/api/ping`, { signal: AbortSignal.timeout(800) })
-    return (await r.json())?.app === 'agent-office'
-  } catch { return false }
+    const j = await r.json()
+    return j?.app === 'agent-office' ? j : null
+  } catch { return null }
 }
+const pidFile = () => path.join(home(), `pid-${port}`) // port başına ayrı: başka porttaki ofis yanlışlıkla kapatılmaz
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 function find(key) {
@@ -35,14 +38,18 @@ async function start({ open = true } = {}) {
     const r = spawnSync('npm', ['install', '--omit=dev', '--no-audit', '--no-fund'], { cwd: root, stdio: 'inherit' })
     if (r.status !== 0) { console.error('npm install başarısız'); process.exit(1) }
   }
-  if (!(await ping())) {
+  const running = await ping()
+  if (running) {
+    if (args.includes('--sim') && !running.sim) console.log('Uyarı: çalışan ofis simülasyon modunda DEĞİL (gerçek agent çalıştırır). Simülasyon için önce: agent-office stop')
+    else if (!args.includes('--sim') && running.sim) console.log('Uyarı: çalışan ofis simülasyon modunda (gerçek agent çalışmaz). Gerçek mod için: agent-office stop && agent-office start')
+  } else {
     fs.mkdirSync(home(), { recursive: true })
     const log = fs.openSync(path.join(home(), 'server.log'), 'a')
     const child = spawn(process.execPath, [path.join(root, 'server.js')], { cwd: root, detached: true, stdio: ['ignore', log, log], env: process.env })
     child.unref()
-    fs.writeFileSync(path.join(home(), 'pid'), String(child.pid))
+    fs.writeFileSync(pidFile(), String(child.pid))
     for (let i = 0; i < 25 && !(await ping()); i++) await sleep(200)
-    if (!(await ping())) { console.error(`Sunucu açılmadı. Günlük: ${path.join(home(), 'server.log')} (port ${port} başka bir uygulamada olabilir; PORT=3001 agent-office deneyin)`); process.exit(1) }
+    if (!(await ping())) { try { fs.rmSync(pidFile(), { force: true }) } catch {}; console.error(`Sunucu açılmadı. Günlük: ${path.join(home(), 'server.log')} (port ${port} başka bir uygulamada olabilir; PORT=3001 agent-office deneyin)`); process.exit(1) }
   }
   console.log(`Agent Ofisi çalışıyor: ${url}`)
   if (open && !process.env.AGENT_OFFICE_NO_OPEN && !process.env.SSH_CONNECTION) {
@@ -52,9 +59,17 @@ async function start({ open = true } = {}) {
 }
 
 if (cmd === 'start' || cmd === 'open') await start({ open: !args.includes('--no-open') })
-else if (cmd === 'status') console.log((await ping()) ? `çalışıyor: ${url}` : 'çalışmıyor')
+else if (cmd === 'status') { const s = await ping(); console.log(s ? `çalışıyor: ${url}${s.sim ? ' (simülasyon)' : ''}` : 'çalışmıyor') }
 else if (cmd === 'stop') {
-  try { process.kill(Number(fs.readFileSync(path.join(home(), 'pid'), 'utf8')), 'SIGTERM'); console.log('durduruldu') } catch { console.log('çalışan ofis bulunamadı') }
+  // Bayat pid dosyası başka bir süreci öldürmesin: ofis yanıt veriyor ve süreç gerçekten server.js olmalı
+  let pid = 0
+  try { pid = Number(fs.readFileSync(pidFile(), 'utf8')) } catch {}
+  const alive = await ping()
+  let ours = !!pid && !!alive
+  if (ours && fs.existsSync(`/proc/${pid}/cmdline`)) { try { ours = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('server.js') } catch { ours = false } }
+  if (ours) { try { process.kill(pid, 'SIGTERM'); console.log('durduruldu') } catch { console.log('çalışan ofis bulunamadı') } }
+  else console.log(alive ? `Ofis çalışıyor ama bu komutla başlatılmamış; elle durdurun (port ${port})` : 'çalışan ofis bulunamadı')
+  try { fs.rmSync(pidFile(), { force: true }) } catch {}
 } else if (cmd === 'list') {
   const ov = readOverrides()
   for (const a of AGENTS) { const o = ov[a.id] ?? {}; console.log(`${a.id.padEnd(12)} ${(o.name ?? a.name).padEnd(14)} ${o.role ?? a.role}${o.name || o.role ? '  (değiştirilmiş)' : ''}`) }

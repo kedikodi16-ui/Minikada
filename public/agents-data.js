@@ -26,7 +26,7 @@ export const TOOL_LIST = [
   { id: 'Write', label: 'Dosya yaz', risk: 'high' },
   { id: 'Bash', label: 'Komut çalıştır', risk: 'high' },
 ]
-export const TOOL_STATES = ['off', 'ask', 'allow'] // kapalı · her seferinde sor · izinli
+export const TOOL_STATES = ['off', 'ask', 'allow'] // kapalı · riskli işlemlerde sor (Claude Code kuralları) · izinli
 export const MODELS = ['', 'sonnet', 'opus', 'haiku'] // '' = Claude Code'un varsayılanı
 // İzin modu: manuel = riskli her işlemde siz onaylarsınız; auto = Claude Code'un otomatik modu (model karar verir, emin olamazsa size sorar)
 export const PERM_MODES = ['manual', 'auto']

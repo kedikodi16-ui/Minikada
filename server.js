@@ -26,7 +26,7 @@ app.use((req, res, next) => {
   next()
 })
 app.use(express.json({ limit: '16kb' }))
-app.get('/api/ping', (_req, res) => res.json({ ok: true, app: 'agent-office' }))
+app.get('/api/ping', (_req, res) => res.json({ ok: true, app: 'agent-office', sim }))
 
 // Ajan adları/rolleri/yetkileri: varsayılanların üstüne yazılan değişiklikler
 app.get('/api/agents', (_req, res) => res.json(readOverrides()))
@@ -49,6 +49,7 @@ app.delete('/api/agents/:id', (req, res) => {
 
 app.use('/vendor/three', express.static(path.join(here, 'node_modules/three')))
 app.use(express.static(path.join(here, 'public')))
+app.use((err, _req, res, _next) => res.status(err.status || 400).json({ error: err.type === 'entity.too.large' ? 'gövde çok büyük' : 'geçersiz istek' })) // yığın izi sızdırma
 
 const server = http.createServer(app)
 const wss = new WebSocketServer({ noServer: true, maxPayload: 32 * 1024 })
@@ -61,6 +62,7 @@ server.on('upgrade', (req, socket, head) => {
 })
 
 wss.on('connection', ws => {
+  ws.on('error', () => {}) // bozuk/çok büyük çerçeve sunucuyu düşürmesin
   ws.send(JSON.stringify({ type: 'hello', mode: sim ? 'sim' : 'real', agents: runner.snapshot() }))
   ws.on('message', async raw => {
     let m

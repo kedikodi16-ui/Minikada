@@ -46,7 +46,9 @@ Bir robotu seçin, görevi yazın, **Başlat**'a basın. Sunucu o robot için Cl
 - **İzin modu:** *Manuel* (varsayılan; riskli işlemlerde siz onaylarsınız) ya da *Otomatik* (Claude Code'un otomatik modu: bir model karar verir, emin olamazsa yine size sorar; hesabınızda/modelinizde desteklenmiyorsa görev hata verir, Manuel'e dönün).
 - **Çalışma klasörü** (boşsa `~/.agent-office/work`) ve **model**.
 - Hazır ayarlar: *Sadece oku* (varsayılan), *Oku + yaz (sorarak)*, *Tam yetki (sorarak)*.
-- **Sor** seçili araç riskli bir işlem yapacağı zaman panelde İzin ver / Reddet sorusu çıkar (5 dakikada cevap gelmezse reddedilir). Soru bekleyen robotun listede yanında ● görünür.
+- **Sor** seçili araç riskli bir işlem yapacağı zaman (dosya yazma, değiştirme, komut) panelde İzin ver / Reddet sorusu çıkar; zararsız okuma komutları (`echo`, `ls`…) Claude Code kuralları gereği sormadan çalışabilir. Soruda komutun/dosya içeriğinin tamamı görünür; çok uzun istekler (8000+ karakter) otomatik reddedilir (5 dakikada cevap gelmezse reddedilir). Soru bekleyen robotun listede yanında ● görünür.
 - Ajan çalışırken ayarları değiştirilemez; aynı anda en fazla 5 ajan çalışır.
+
+**Not:** Çalışma klasörü ajanın başlangıç dizinidir, güvenlik sınırı değildir; *İzinli* okuma araçları (Dosya oku/Ara/Bul) klasör dışındaki dosyaları da okuyabilir. Hassas dosyalar için bu araçları *Sor* ya da *Kapalı* yapın.
 
 **Güvenlik:** sunucu yalnızca `127.0.0.1`'e bağlanır; başka sitelerden gelen istekler (Origin/Host kontrolü) reddedilir. Ajanlar yalnızca sizin verdiğiniz araçları kullanabilir, kullanıcı genel Claude ayarları (`~/.claude/settings.json`) bu izinleri değiştirmez. "Tam yetki" verdiğiniz ajan seçtiğiniz klasörde dosya yazabilir ve komut çalıştırabilir; klasörü buna göre seçin.

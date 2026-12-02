@@ -14,11 +14,12 @@ async function loadOverrides() {
   return lsRead()
 }
 
+const plain = v => String(v).replace(/[\u0000-\u001f<>]/g, '').trim()
 export function applyOverride(id, patch) {
   const a = AGENTS.find(x => x.id === id)
   if (!a) return null
-  if (patch.name) a.name = patch.name
-  if (patch.role) a.role = patch.role
+  if (patch.name) a.name = plain(patch.name).slice(0, 20) || a.name
+  if (patch.role) a.role = plain(patch.role).slice(0, 28) || a.role
   if (patch.perms) a.perms = patch.perms
   return a
 }
@@ -28,17 +29,20 @@ const saved = await loadOverrides()
 for (const [id, patch] of Object.entries(saved)) applyOverride(id, patch)
 
 // Yeni ad/rolü kaydet (sunucu varsa orada, yoksa tarayıcıda)
+// Dönüş: { ok, error? }. Sunucu reddederse (ör. ajan çalışıyor) hiçbir şey değişmez.
 export async function saveAgent(id, patch) {
-  const a = applyOverride(id, patch)
-  if (!a) return false
+  if (!AGENTS.some(x => x.id === id)) return { ok: false, error: 'bilinmeyen ajan' }
   try {
     const r = await fetch(`/api/agents/${encodeURIComponent(id)}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) })
-    if (r.ok) return true
-  } catch {}
+    if (r.ok) { applyOverride(id, patch); return { ok: true } }
+    const j = await r.json().catch(() => ({}))
+    return { ok: false, error: j.error || `sunucu reddetti (${r.status})` }
+  } catch {} // sunucu yok: yalnızca tarayıcıda sakla
+  applyOverride(id, patch)
   const all = lsRead()
   all[id] = { ...all[id], ...patch }
   lsWrite(all)
-  return true
+  return { ok: true }
 }
 
 export { AGENTS }

@@ -373,7 +373,8 @@ form.addEventListener('submit', async e => {
   const name = $('f-name').value.trim(), role = $('f-role').value.trim()
   if (!name || !selectedId) return
   const id = selectedId
-  await saveAgent(id, { name, role: role || byId[id].role })
+  const saved = await saveAgent(id, { name, role: role || byId[id].role })
+  if (!saved.ok) { alert('Kaydedilemedi: ' + saved.error); return }
   const a = byId[id]
   M.setNameLabel(robots.get(id).userData.label, a.name, a.role, a.color)
   const li = document.querySelector(`#list li[data-id="${id}"]`)
@@ -395,7 +396,10 @@ form.addEventListener('submit', async e => {
     for (const a of mem) {
       const li = document.createElement('li')
       li.dataset.id = a.id
-      li.innerHTML = `<span class="sw" style="background:#${new THREE.Color(a.color).getHexString()}"></span><b>${a.name}</b><i>${a.role}</i>`
+      const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = '#' + new THREE.Color(a.color).getHexString()
+      const nm = document.createElement('b'); nm.textContent = a.name
+      const rl = document.createElement('i'); rl.textContent = a.role
+      li.append(sw, nm, rl)
       li.addEventListener('click', () => select(a.id))
       ul.appendChild(li)
     }
