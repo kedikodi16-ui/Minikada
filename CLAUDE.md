@@ -3,7 +3,7 @@
 3D low-poly ofis: 25 robot ajan masalarında çalışır, arada tuvalete, sigara terasına, kahveye ve öğle yemeğine çıkar. Tarayıcıda `http://localhost:3000` açılır.
 
 ## Kullanıcı bu depoyu verip "kur" derse
-1. Depoyu klonla (`agent-office` dalında): `git clone -b agent-office https://github.com/kedikodi16-ui/Minikada.git agent-office` (dal `main`e birleştiyse `-b` gerekmez).
+1. Depoyu klonla `git clone https://github.com/kedikodi16-ui/Minikada.git agent-office`.
 2. `cd agent-office && ./install.sh` (Node 18+ gerekir; bağımlılıkları kurar, `agent-office` ve `/ofis` komutlarını ekler).
 3. `agent-office` ile başlat, kullanıcıya `http://localhost:3000` adresini ver.
 4. Bulut oturumunda çalışıyorsan localhost kullanıcının bilgisayarı değildir; bunu söyle ve kullanıcıya aynı iki komutu kendi bilgisayarında çalıştırmasını anlat.

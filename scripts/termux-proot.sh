@@ -22,7 +22,7 @@ if ! command -v node >/dev/null 2>&1 || [ "$(node -p "process.versions.node.spli
   apt-get install -y nodejs
 fi
 cd "$HOME"
-if [ -d agent-office/.git ]; then git -C agent-office pull -q || true; else git clone -b agent-office https://github.com/kedikodi16-ui/Minikada.git agent-office; fi
+if [ -d agent-office/.git ]; then git -C agent-office pull -q || true; else git clone https://github.com/kedikodi16-ui/Minikada.git agent-office; fi
 cd agent-office
 ./install.sh
 '

@@ -7,13 +7,13 @@ Tarayıcıda açılan 3D low-poly bir ofis. 25 robot ajan; odalar, masalar, bilg
 Gerekli: Node.js 18+ ve git.
 
 ```bash
-git clone -b agent-office https://github.com/kedikodi16-ui/Minikada.git agent-office
+git clone https://github.com/kedikodi16-ui/Minikada.git agent-office
 cd agent-office
 ./install.sh
 agent-office            # http://localhost:3000
 ```
 
-Claude Code'a şunu söylemeniz yeterli: **"https://github.com/kedikodi16-ui/Minikada (agent-office dalı) kur"**. `CLAUDE.md` Claude'a adımları anlatır. Kurulumdan sonra her sohbette `/ofis` yazarak başlatabilirsiniz.
+Claude Code'a şunu söylemeniz yeterli: **"https://github.com/kedikodi16-ui/Minikada kur"**. `CLAUDE.md` Claude'a adımları anlatır. Kurulumdan sonra her sohbette `/ofis` yazarak başlatabilirsiniz.
 
 > Claude Code bulut oturumunda çalışıyorsa `localhost` sizin bilgisayarınız değildir; kurulumu kendi bilgisayarınızda yapın.
 
@@ -44,7 +44,7 @@ Bir robotu seçin, görevi yazın, **Başlat**'a basın. Sunucu o robot için Cl
 1. **En son sürüm (önerilen): Termux içinde Ubuntu (proot)** — Ubuntu glibc olduğu için Claude Code'un güncel sürümü çalışır:
    ```bash
    pkg install git
-   git clone -b agent-office https://github.com/kedikodi16-ui/Minikada.git agent-office && cd agent-office
+   git clone https://github.com/kedikodi16-ui/Minikada.git agent-office && cd agent-office
    bash scripts/termux-proot.sh          # Ubuntu + Node 22 + ofisi kurar, Termux'a `agent-office` kısayolu ekler
    agent-office claude                   # /login ile giriş yapın
    agent-office                          # bu terminal açık kalsın; tarayıcıda http://localhost:3000
